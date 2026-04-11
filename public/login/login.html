@@ -3,56 +3,26 @@
 <head>
   <title>Login</title>
   <link rel="stylesheet" href="/login/login.css">
+  <script src="/login/login.js" defer></script>
 </head>
 
 <body>
 
-<div class="card">
-  <div class="logo">🔐</div>
-  <h2>Welcome Back</h2>
+  <div class="card">
+    <div class="logo">🔐</div>
+    <h2>Welcome Back</h2>
 
-  <input id="username" placeholder="Username">
-  <input id="password" type="password" placeholder="Password">
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
 
-  <button id="loginBtn" onclick="login()">Login</button>
+    <button id="loginBtn" onclick="login()">Login</button>
 
-  <p id="msg"></p>
+    <p id="msg"></p>
 
-  <a href="register.html">Create new account</a>
-</div>
-
-<script>
-async function login() {
-  const username = document.getElementById("username").value;
-  const password = document.getElementById("password").value;
-  const msg = document.getElementById("msg");
-  const btn = document.getElementById("loginBtn");
-
-  btn.disabled = true;
-  btn.innerText = "Logging in...";
-
-  console.log("LOGIN INPUT:", { username, password });
-
-  const res = await fetch("/api/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password })
-  });
-
-  const data = await res.json();
-  console.log("RESPONSE:", data);
-
-  if (res.ok && data.token) {
-    localStorage.setItem("token", data.token);
-    window.location.href = "/dashboard.html";
-  } else {
-    msg.innerText = data.message;
-  }
-
-  btn.disabled = false;
-  btn.innerText = "Login";
-}
-</script>
+    <a href="/registration/register.html">Create new account</a>
+  </div>
+  <div id="toast" class="toast"></div>
 
 </body>
+
 </html>
