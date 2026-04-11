@@ -1,0 +1,72 @@
+/* ================= GLOBAL ================= */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f9ff;
+  color: #1f2d3d;
+}
+
+/* ================= CARD ================= */
+.card {
+  width: 340px;
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+  text-align: center;
+  margin: auto;
+}
+
+/* ================= INPUT ================= */
+input {
+  width: 100%;
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid #dbe6ff;
+  border-radius: 8px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #2b7cff;
+  box-shadow: 0 0 5px rgba(43,124,255,0.2);
+}
+
+/* ================= BUTTON ================= */
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #2b7cff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #1f66dd;
+}
+
+/* ================= TEXT ================= */
+h2 {
+  color: #2b7cff;
+  margin-bottom: 20px;
+}
+
+#msg {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+a {
+  color: #2b7cff;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.logo {
+  font-size: 40px;
+  margin-bottom: 10px;
+}

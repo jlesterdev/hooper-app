@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f9ff;
+      color: #1f2d3d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      width: 380px;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    h1 {
+      color: #2b7cff;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 12px;
+      background: #e8f1ff;
+      color: #2b7cff;
+      border-radius: 20px;
+      font-size: 12px;
+    }
+
+    button {
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #ff4d4d;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #e63c3c;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h1>📊 Dashboard</h1>
+
+  <p id="welcome"></p>
+  <div class="badge">Logged In User</div>
+
+  <button onclick="logout()">Logout</button>
+</div>
+
+<!-- <script>
+const token = localStorage.getItem("token");
+
+if (!token) {
+  window.location.href = "/login.html";
+}
+
+fetch("/api/auth/dashboard", {
+  headers: {
+    "Authorization": "Bearer " + token
+  }
+})
+.then(res => res.json())
+.then(data => {
+  document.getElementById("welcome").innerText = data.message;
+})
+.catch(() => {
+  window.location.href = "/login.html";
+});
+
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "/login.html";
+}
+</script> -->
+
+</body>
+</html>
