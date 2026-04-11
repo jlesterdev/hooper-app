@@ -1,0 +1,186 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #f5f9ff, #e8f1ff);
+  color: #1f2d3d;
+}
+
+/* MAIN WRAPPER */
+.dashboard-wrapper {
+  padding: 30px;
+  text-align: center;
+}
+
+/* HEADER CARD */
+.card {
+  width: 420px;
+  margin: auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+  border: 1px solid #e6efff;
+}
+
+h1 {
+  color: #2b7cff;
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #e8f1ff;
+  color: #2b7cff;
+  border-radius: 20px;
+}
+
+/* LOGOUT */
+.logout-btn {
+  margin-top: 15px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #ff4d4d;
+  color: white;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #d93636;
+}
+
+/* MODULE SECTION */
+.module-container {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+
+/* MODULE CARD */
+.module-card {
+  width: 280px;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 15px 30px rgba(0,0,0,0.08);
+  border: 1px solid #e6efff;
+  transition: 0.2s ease;
+}
+
+.module-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px rgba(43,124,255,0.15);
+}
+
+.icon {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+.module-card h2 {
+  color: #2b7cff;
+}
+
+.module-card button {
+  margin-top: 15px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 10px;
+  background: #2b7cff;
+  color: white;
+  cursor: pointer;
+}
+
+.module-card button:hover {
+  background: #1f66dd;
+}
+
+/* ================= HEADER (LARGE PROFESSIONAL UI) ================= */
+.dashboard-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 22px 40px; /* 🔥 bigger height */
+
+  background: linear-gradient(135deg, #2b7cff, #1f66dd);
+  color: white;
+
+  box-shadow: 0 15px 35px rgba(0,0,0,0.18);
+
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+
+/* LEFT SIDE */
+.dashboard-header .left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* BIG LOGO */
+.dashboard-header .logo {
+  font-size: 42px; /* 🔥 bigger basketball icon */
+}
+
+/* TITLE */
+.dashboard-header h2 {
+  margin: 0;
+  font-size: 22px; /* 🔥 bigger title */
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* SUBTITLE */
+.dashboard-header p {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+/* RIGHT SIDE */
+.dashboard-header .right {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* USER TEXT */
+.dashboard-header #userDisplay {
+  font-size: 14px;
+  font-weight: 500;
+  background: rgba(255,255,255,0.15);
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+
+/* LOGOUT BUTTON */
+.dashboard-header button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+
+  background: white;
+  color: #2b7cff;
+
+  font-weight: bold;
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.dashboard-header button:hover {
+  transform: translateY(-2px);
+  background: #e8f1ff;
+}
+

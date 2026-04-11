@@ -2,96 +2,55 @@
 <html>
 <head>
   <title>Dashboard</title>
-
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f5f9ff;
-      color: #1f2d3d;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-    }
-
-    .card {
-      width: 380px;
-      background: white;
-      padding: 30px;
-      border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.08);
-      text-align: center;
-    }
-
-    h1 {
-      color: #2b7cff;
-    }
-
-    .badge {
-      display: inline-block;
-      margin-top: 10px;
-      padding: 6px 12px;
-      background: #e8f1ff;
-      color: #2b7cff;
-      border-radius: 20px;
-      font-size: 12px;
-    }
-
-    button {
-      margin-top: 20px;
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      background: #ff4d4d;
-      color: white;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    button:hover {
-      background: #e63c3c;
-    }
-  </style>
+  <link rel="stylesheet" href="/dashboard/dashboard.css">
+  <script src="/dashboard/dashboard.js" defer></script>
 </head>
 
 <body>
 
-<div class="card">
-  <h1>📊 Dashboard</h1>
+  <!-- ================= HEADER ================= -->
+  <header class="dashboard-header">
 
-  <p id="welcome"></p>
-  <div class="badge">Logged In User</div>
+    <div class="left">
+      <div class="logo">🏀</div>
+      <div>
+        <h2>Hooper</h2>
+        <p>Event & Tournament Management System</p>
+      </div>
+    </div>
 
-  <button onclick="logout()">Logout</button>
-</div>
+    <div class="right">
+      <span id="userDisplay">👤 Player</span>
+      <button onclick="logout()">Logout</button>
+    </div>
 
-<!-- <script>
-const token = localStorage.getItem("token");
+  </header>
 
-if (!token) {
-  window.location.href = "/login.html";
-}
+  <!-- ================= CONTENT ================= -->
+  <div class="dashboard-wrapper">
 
-fetch("/api/auth/dashboard", {
-  headers: {
-    "Authorization": "Bearer " + token
-  }
-})
-.then(res => res.json())
-.then(data => {
-  document.getElementById("welcome").innerText = data.message;
-})
-.catch(() => {
-  window.location.href = "/login.html";
-});
+    <!-- MODULE CARDS -->
+    <div class="module-container">
 
-function logout() {
-  localStorage.removeItem("token");
-  window.location.href = "/login.html";
-}
-</script> -->
+      <!-- EVENT LISTING -->
+      <div class="module-card">
+        <div class="icon">📅</div>
+        <h2>Event Listing</h2>
+        <p>Manage basketball events, schedules, and announcements.</p>
+        <button onclick="openEvents()">Open</button>
+      </div>
+
+      <!-- TOURNAMENT -->
+      <div class="module-card">
+        <div class="icon">🏆</div>
+        <h2>Tournament Module</h2>
+        <p>Manage brackets, teams, rankings, and tournament flow.</p>
+        <button onclick="openTournament()">Open</button>
+      </div>
+
+    </div>
+
+  </div>
 
 </body>
 </html>
