@@ -13,7 +13,7 @@ function logout() {
 }
 
 function openEvents() {
-  window.location.href = "/events/events.html";
+  window.location.href = "/dashboard/event/event.html";
 }
 
 function openTournament() {

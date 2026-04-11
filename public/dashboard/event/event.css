@@ -1,0 +1,217 @@
+/* ================= GLOBAL ================= */
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #0b5ed7, #9bb2da);
+  color: white;
+}
+
+/* ================= HEADER ================= */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 25px 30px;
+  background: rgba(0,0,0,0.25);
+  backdrop-filter: blur(10px);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.header p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+/* BACK BUTTON */
+.back-btn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+
+  background: white;
+  color: #1f66dd;
+  font-weight: bold;
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.back-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* ================= SEARCH ================= */
+.search-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  padding: 20px;
+  justify-content: center;
+}
+
+.input {
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+
+  width: 200px;
+  outline: none;
+}
+
+/* SEARCH BUTTON */
+.search-btn {
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+
+  background: #2b7cff;
+  color: white;
+  font-weight: bold;
+
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.search-btn:hover {
+  transform: scale(1.05);
+}
+
+/* RESET BUTTON */
+.reset-btn {
+  padding: 12px 16px;
+  border: none;
+  border-radius: 10px;
+
+  background: white;
+  color: #1f66dd;
+  font-weight: bold;
+
+  cursor: pointer;
+}
+
+/* ================= GRID ================= */
+.container {
+  padding: 20px;
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+/* ================= CARD ================= */
+.game-card {
+  background: white;
+  color: #1f2d3d;
+
+  border-radius: 16px;
+  overflow: hidden;
+
+  box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.game-card:hover {
+  transform: translateY(-8px);
+}
+
+.game-card img {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+}
+
+.game-card h2 {
+  margin: 12px;
+  color: #2b7cff;
+}
+
+.game-card p {
+  margin: 6px 12px;
+  font-size: 13px;
+}
+
+/* ================= MODAL ================= */
+.modal {
+  display: none;
+  position: fixed;
+
+  top: 0;
+  left: 0;
+
+  width: 100%;
+  height: 100%;
+
+  background: rgba(0,0,0,0.7);
+
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: white;
+  color: #1f2d3d;
+
+  width: 400px;
+  padding: 20px;
+
+  border-radius: 14px;
+  text-align: center;
+
+  animation: pop 0.2s ease;
+}
+
+.modal-content img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.modal-content button {
+  margin-top: 10px;
+  padding: 10px;
+  width: 100%;
+
+  border: none;
+  border-radius: 10px;
+
+  background: #2b7cff;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* animation */
+@keyframes pop {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ================= MOBILE RESPONSIVE ================= */
+@media (max-width: 600px) {
+  .header {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .input {
+    width: 100%;
+  }
+
+  .search-section {
+    flex-direction: column;
+    align-items: center;
+  }
+}
