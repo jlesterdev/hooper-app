@@ -1,0 +1,43 @@
+/* Dropdown */
+
+.field-wrap { position: relative; width: 100%; }
+
+.custom-select {
+  width: 100%;
+  appearance: none;           /* hides native arrow */
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 50px;        /* pill shape */
+  padding: 14px 44px 14px 20px;
+  font-size: 15px;
+  color: transparent;         /* hide native placeholder text */
+  cursor: pointer;
+}
+.custom-select.selected { color: #111; }
+
+/* Overlaid fake label with red required dot */
+.label-row {
+  position: absolute;
+  left: 20px; top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  display: flex; align-items: center; gap: 6px;
+  color: #6b7280;
+}
+.label-row.hidden { display: none; }
+
+.dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #e53e3e;        /* red required indicator */
+}
+
+/* Custom chevron */
+.chevron {
+  position: absolute;
+  right: 18px; top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  width: 18px; height: 18px;
+  color: #9ca3af;
+}

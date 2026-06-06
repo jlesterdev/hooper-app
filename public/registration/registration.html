@@ -1,107 +1,214 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Registration Form</title>
-    <link rel="stylesheet" href="registration.css"/>
-    </head>
-    <body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Registration — CourtSide</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/registration/registration.css"/>
+</head>
+<body>
 
-    <div class="container">
+  <!-- ── Header ── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🏀</span>
+        <span class="brand-name">CourtSide</span>
+      </div>
+      <p class="header-sub">Create your account to get on the court</p>
+    </div>
+    <!-- decorative court lines -->
+    <div class="court-arc" aria-hidden="true"></div>
+  </header>
 
-        <!-- Header -->
-        <div class="header">
-        <h2>Registration</h2>
-        <p>Please provide all required details to register.</p>
+  <!-- ── Main ── -->
+  <main class="page-wrap">
+    <div class="form-card">
+
+      <!-- ── Step indicator ── -->
+      <div class="steps" aria-label="Form progress">
+        <div class="step active" data-step="1">
+          <span class="step-num">1</span>
+          <span class="step-label">Basic Info</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2">
+          <span class="step-num">2</span>
+          <span class="step-label">Credentials</span>
+        </div>
+      </div>
+
+      <form id="reg-form" novalidate>
+
+        <!-- ════ SECTION 1: Basic Info ════ -->
+        <section class="form-section" id="section-basic">
+          <div class="section-head">
+            <h2 class="section-title">Basic Info</h2>
+            <span class="section-badge">Required fields marked <span class="req-dot">●</span></span>
+          </div>
+          <div class="section-divider"></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="fname">First Name <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input type="text" id="fname" name="fname" placeholder="e.g. Juan" required autocomplete="given-name"/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="mname">Middle Name</label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input type="text" id="mname" name="mname" placeholder="e.g. Santos" autocomplete="additional-name"/>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="lname">Last Name <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input type="text" id="lname" name="lname" placeholder="e.g. dela Cruz" required autocomplete="family-name"/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="bdate">Birthdate <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <input type="date" id="bdate" name="bdate" required/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="gender">Gender <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap select-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M18.36 5.64l1.41-1.41"/></svg>
+                <select id="gender" name="gender" required>
+                  <option value="" disabled selected>Select gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Prefer not to say</option>
+                </select>
+                <svg class="select-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="email">Email <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email"/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="mobile">Mobile No. <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                <input type="tel" id="mobile" name="mobile" placeholder="+63 9XX XXX XXXX" required autocomplete="tel"/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ════ SECTION 2: Credentials ════ -->
+        <section class="form-section" id="section-creds">
+          <div class="section-head">
+            <h2 class="section-title">Credentials</h2>
+          </div>
+          <div class="section-divider"></div>
+
+          <div class="grid-2">
+            <div class="field">
+              <button class="role-badge player-badge">
+                <span>🏀</span> Player
+              </button>
+            </div>
+
+            <div class="field">
+              <button class="role-badge owner-badge">
+                <span>🏟️</span> Organizer
+              </button>
+            </div>
+
+            <div class="field">
+              <label for="username">Username <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <input type="text" id="username" name="username" placeholder="Choose a username" required autocomplete="username"/>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+
+            <div class="field">
+              <label for="password">Password <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="password" name="password" placeholder="Create a strong password" required autocomplete="new-password"/>
+                <button type="button" class="eye-btn" onclick="togglePwd('password',this)" aria-label="Toggle password visibility">
+                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+              <!-- Password strength -->
+              <div class="pwd-strength" id="pwd-strength">
+                <div class="strength-bars">
+                  <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </div>
+                <span class="strength-label" id="strength-label">Strength</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="confirm-pwd">Confirm Password <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <input type="password" id="confirm-pwd" name="confirm_password" placeholder="Re-enter password" required autocomplete="new-password"/>
+                <button type="button" class="eye-btn" onclick="togglePwd('confirm-pwd',this)" aria-label="Toggle confirm password">
+                  <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ════ Terms & Submit ════ -->
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input type="checkbox" id="terms" name="terms" required/>
+            <span class="custom-check"></span>
+            <span>I agree to the <a href="#" class="link">Terms of Service</a> and <a href="#" class="link">Privacy Policy</a></span>
+          </label>
+          <span class="err-msg" id="terms-err" aria-live="polite"></span>
+
+          <div class="submit-row">
+            <p class="login-link">Already have an account? <a href="../login/login.html" class="link">Sign in</a></p>
+            <button type="submit" class="btn-submit" onclick="handleSubmit(event)">
+              <span class="btn-text">Create Account</span>
+              <svg class="btn-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Form -->
-        <form class="form">
-
-            <!-- Basic Info -->
-            <div class="section-title">Basic Info</div>
-
-            <div class="grid">
-                <div class="form-group">
-                <label>First name <span class="required">*</span></label>
-                <input type="text" />
-                </div>
-
-                <div class="form-group">
-                <label>Middle name</label>
-                <input type="text" />
-                </div>
-
-                <div class="form-group">
-                <label>Last name <span class="required">*</span></label>
-                <input type="text" />
-                </div>
-
-                <div class="form-group">
-                <label>Birthdate <span class="required">*</span></label>
-                <input type="date" />
-                </div>
-
-                <div class="form-group">
-                <label>Gender <span class="required">*</span></label>
-                <select>
-                    <option>Select gender</option>
-                    <option value="M">Male</option>
-                    <option value="F">Female</option>
-                    <option value="O">Other</option>
-                </select>
-                </div>
-
-                <div class="form-group">
-                    <label>Email <span class="required">*</span></label>
-                    <input type="email" />
-                </div>
-
-                <div class="form-group">
-                    <label>Mobile No.</label>
-                    <input type="text"
-                            maxlength="11"
-                            inputmode="numeric"
-                            oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 11)">
-                </div>
-            </div>
-
-            <!-- Credentials -->
-            <div class="section-title">Credentials</div>
-
-            <div class="grid">
-                <div class="form-group">
-                    <label>User name <span class="required">*</span></label>
-                    <input type="text" />
-                </div>
-
-                <div class="form-group">
-                    <label>Confirm Password <span class="required">*</span></label>
-                    <input type="password" />
-                </div>
-
-                <div class="form-group">
-                    <label>Password <span class="required">*</span></label>
-                    <input type="password" />
-                </div>
-
-                <div class="form-group">
-                    <label>User Type <span class="required">*</span></label>
-                    <select>
-                        <option value="1">Owner/Organizer</option>
-                        <option value="2">Player</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Submit Button -->
-            <div class="button-container">
-                <button type="submit">Register</button>
-            </div>
-
-        </form>
+      </form>
     </div>
+  </main>
 
-    </body>
+  <!-- ── Footer ── -->
+  <footer class="site-footer">
+    <p>© 2026 CourtSide. All rights reserved.</p>
+  </footer>
+
+  <script src="/registration/registration.js"></script>
+</body>
 </html>

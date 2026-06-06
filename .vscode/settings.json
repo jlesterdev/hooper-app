@@ -1,0 +1,10 @@
+{
+    "sqltools.connections": [
+        {
+            "previewLimit": 50,
+            "driver": "SQLite",
+            "name": "Hooper",
+            "database": "${workspaceFolder:hooper-app}/hooper.db"
+        }
+    ]
+}
