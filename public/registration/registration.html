@@ -26,20 +26,7 @@
   <main class="page-wrap">
     <div class="form-card">
 
-      <!-- ── Step indicator ── -->
-      <div class="steps" aria-label="Form progress">
-        <div class="step active" data-step="1">
-          <span class="step-num">1</span>
-          <span class="step-label">Basic Info</span>
-        </div>
-        <div class="step-line"></div>
-        <div class="step" data-step="2">
-          <span class="step-num">2</span>
-          <span class="step-label">Credentials</span>
-        </div>
-      </div>
-
-      <form id="reg-form" novalidate>
+      <form id="form" novalidate>
 
         <!-- ════ SECTION 1: Basic Info ════ -->
         <section class="form-section" id="section-basic">
@@ -51,36 +38,36 @@
 
           <div class="grid-2">
             <div class="field">
-              <label for="fname">First Name <span class="req-dot" aria-hidden="true">●</span></label>
+              <label for="firstName">First Name <span class="req-dot" aria-hidden="true">●</span></label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <input type="text" id="fname" name="fname" placeholder="e.g. Juan" required autocomplete="given-name"/>
+                <input type="text" id="firstName" name="firstName" placeholder="e.g. Juan" required autocomplete="given-name"/>
               </div>
               <span class="err-msg" aria-live="polite"></span>
             </div>
 
             <div class="field">
-              <label for="mname">Middle Name</label>
+              <label for="middleName">Middle Name</label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <input type="text" id="mname" name="mname" placeholder="e.g. Santos" autocomplete="additional-name"/>
+                <input type="text" id="middleName" name="middleName" placeholder="e.g. Santos" autocomplete="additional-name"/>
               </div>
             </div>
 
             <div class="field">
-              <label for="lname">Last Name <span class="req-dot" aria-hidden="true">●</span></label>
+              <label for="lastName">Last Name <span class="req-dot" aria-hidden="true">●</span></label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                <input type="text" id="lname" name="lname" placeholder="e.g. dela Cruz" required autocomplete="family-name"/>
+                <input type="text" id="lastName" name="lastName" placeholder="e.g. dela Cruz" required autocomplete="family-name"/>
               </div>
               <span class="err-msg" aria-live="polite"></span>
             </div>
 
             <div class="field">
-              <label for="bdate">Birthdate <span class="req-dot" aria-hidden="true">●</span></label>
+              <label for="birthdate">Birthdate <span class="req-dot" aria-hidden="true">●</span></label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                <input type="date" id="bdate" name="bdate" required/>
+                <input type="date" id="birthdate" name="birthdate" required/>
               </div>
               <span class="err-msg" aria-live="polite"></span>
             </div>
@@ -129,15 +116,17 @@
 
           <div class="grid-2">
             <div class="field">
-              <button class="role-badge player-badge">
-                <span>🏀</span> Player
-              </button>
-            </div>
-
-            <div class="field">
-              <button class="role-badge owner-badge">
-                <span>🏟️</span> Organizer
-              </button>
+              <label for="userType">Role <span class="req-dot" aria-hidden="true">●</span></label>
+              <div class="input-wrap select-wrap">
+                <svg class="input-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M18.36 5.64l1.41-1.41"/></svg>
+                <select id="userType" name="userType" required>
+                  <option value="" disabled selected>Select role</option>
+                  <option value="1">Organizer</option>
+                  <option value="2">Player</option>
+                </select>
+                <svg class="select-arrow" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+              <span class="err-msg" aria-live="polite"></span>
             </div>
 
             <div class="field">
@@ -169,11 +158,11 @@
             </div>
 
             <div class="field">
-              <label for="confirm-pwd">Confirm Password <span class="req-dot" aria-hidden="true">●</span></label>
+              <label for="confirmPassword">Confirm Password <span class="req-dot" aria-hidden="true">●</span></label>
               <div class="input-wrap">
                 <svg class="input-icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <input type="password" id="confirm-pwd" name="confirm_password" placeholder="Re-enter password" required autocomplete="new-password"/>
-                <button type="button" class="eye-btn" onclick="togglePwd('confirm-pwd',this)" aria-label="Toggle confirm password">
+                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Re-enter password" required autocomplete="new-password"/>
+                <button type="button" class="eye-btn" onclick="togglePwd('confirmPassword',this)" aria-label="Toggle confirm password">
                   <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
@@ -193,7 +182,7 @@
 
           <div class="submit-row">
             <p class="login-link">Already have an account? <a href="../login/login.html" class="link">Sign in</a></p>
-            <button type="submit" class="btn-submit" onclick="handleSubmit(event)">
+            <button type="submit" class="btn-submit">
               <span class="btn-text">Create Account</span>
               <svg class="btn-arrow" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
@@ -208,6 +197,8 @@
   <footer class="site-footer">
     <p>© 2026 CourtSide. All rights reserved.</p>
   </footer>
+
+  <div id="toast" class="toast"></div>
 
   <script src="/registration/registration.js"></script>
 </body>

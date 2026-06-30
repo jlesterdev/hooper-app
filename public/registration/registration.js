@@ -28,34 +28,61 @@ document.getElementById('password').addEventListener('input', function() {
     label.className = 'strength-label ' + (val ? classes[score] : '');
 });
 
-// /* User type conditional sections */
-// function onUserTypeChange(val) {
-//     document.getElementById('section-player').classList.toggle('hidden', val !== 'player');
-//     document.getElementById('section-owner').classList.toggle('hidden', val !== 'owner');
-
-//     // Update step 3
-//     const step3 = document.querySelector('[data-step="3"]');
-//     if (val === 'player')  { step3.querySelector('.step-label').textContent = 'Player Info'; step3.classList.add('active'); }
-//     else if (val === 'owner') { step3.querySelector('.step-label').textContent = 'Organizer Info'; step3.classList.add('active'); }
-//     else { step3.classList.remove('active'); }
-
-//     // Step 2 active
-//     document.querySelector('[data-step="2"]').classList.add('active');
-// }
-
-/* Basic submit handler */
-function handleSubmit(e) {
+document.querySelector("form").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const btn = document.querySelector('.btn-submit');
-    btn.classList.add('loading');
-    btn.querySelector('.btn-text').textContent = 'Creating…';
-    setTimeout(() => {
-    btn.classList.remove('loading');
-    btn.querySelector('.btn-text').textContent = 'Account Created! 🎉';
-    btn.style.background = 'var(--success)';
-    setTimeout(() => {
-        btn.querySelector('.btn-text').textContent = 'Create Account';
-        btn.style.background = '';
-    }, 2500);
-    }, 1800);
+
+    const form = e.target;
+
+    const data = {
+        firstName: form.firstName.value,
+        middleName: form.middleName.value,
+        lastName: form.lastName.value,
+        birthdate: form.birthdate.value,
+        gender: form.gender.value,
+        email: form.email.value.toLowerCase().trim(),
+        mobile: form.mobile.value,
+        username: form.username.value.toLowerCase().trim(),
+        password: form.password.value,
+        confirmPassword: form.confirmPassword.value,
+        userType: form.userType.value
+    };
+
+    try {
+        const res = await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
+
+        // ✅ removed the stray `return` that was blocking everything below
+        const result = await res.json();
+
+        if (!res.ok) {
+            showMessage("error", result.message);
+            return;
+        }
+
+        showMessage("success", "Registration successful! 🏀 Redirecting...");
+        setTimeout(() => { window.location.href = "/login/login.html"; }, 2000);
+
+    } catch (err) {
+        console.error(err);
+        showMessage("error", "Server error. Try again.");
+    }
+});
+
+function showMessage(type, text) {
+  const toast = document.getElementById("toast");
+
+  if (!toast) {
+    console.error("Toast element not found");
+    return;
+  }
+
+  toast.className = `toast ${type} show`;
+  toast.innerText = text;
+
+  setTimeout(() => {
+    toast.className = "toast";
+  }, 2500);
 }

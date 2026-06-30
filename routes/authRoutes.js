@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const { login, register, dashboard } = require("../controllers/authController");
+const { login, register, dashboard } = require("../controller/authController");
 
 const auth = require("../middleware/authMiddleware");
 const limiter = require("../middleware/rateLimiter");
