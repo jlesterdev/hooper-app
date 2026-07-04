@@ -44,7 +44,7 @@ async function login() {
       showMessage("success", "Login successful 🏀 Redirecting...");
 
       setTimeout(() => {
-        window.location.href = "/main/booking/booking.html";
+        window.location.href = "/booking/booking.html";
       }, 1200);
 
     } else {

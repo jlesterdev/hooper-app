@@ -75,3 +75,11 @@ exports.dashboard = (req, res) => {
         res.status(500).json({ message: "Server error" });
     }
 };
+
+exports.verifyEmail = (req, res) => {
+    const { token } = req.query;
+
+    if (!token) {
+        return res.status(400).send("Missing verification token");
+    }
+};
