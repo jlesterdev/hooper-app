@@ -298,6 +298,59 @@ body {
   padding: 1.75rem 1.5rem 3rem;
 }
 
+/* Section header + Add Court action */
+.section-head-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+.section-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 1.6rem;
+  letter-spacing: .01em;
+  color: var(--text);
+}
+.section-sub {
+  font-size: .82rem;
+  color: var(--muted);
+  margin-top: .2rem;
+}
+.btn-add-court {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem 1.4rem;
+  border: none;
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--orange), #ea580c);
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(249,115,22,.3);
+  transition: transform .2s, box-shadow .2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn-add-court svg {
+  width: 16px; height: 16px;
+  stroke: #fff;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .2s;
+}
+.btn-add-court:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(249,115,22,.4); }
+.btn-add-court:hover svg { transform: rotate(90deg); }
+
 /* Filter chips */
 .filter-row {
   display: flex;
@@ -409,6 +462,7 @@ body {
 .available-badge { background: rgba(22,163,74,.85); color: #fff; }
 .full-badge      { background: rgba(239,68,68,.9); color: #fff; }
 .warning-badge   { background: rgba(249,115,22,.88); color: #fff; }
+.new-badge       { background: rgba(58,99,200,.9); color: #fff; }
 
 .pulse-dot {
   width: 6px; height: 6px;
@@ -940,7 +994,10 @@ body {
 }
 .modal-field textarea:focus { border-color: var(--blue-mid); }
 
-.modal-field input[type="text"] {
+.modal-field input[type="text"],
+.modal-field input[type="number"],
+.modal-field input[type="date"],
+.modal-field input[type="time"] {
   width: 100%;
   border: 1.5px solid var(--border);
   border-radius: 10px;
@@ -952,7 +1009,10 @@ body {
   outline: none;
   transition: border-color .2s;
 }
-.modal-field input[type="text"]:focus { border-color: var(--blue-mid); }
+.modal-field input[type="text"]:focus,
+.modal-field input[type="number"]:focus,
+.modal-field input[type="date"]:focus,
+.modal-field input[type="time"]:focus { border-color: var(--blue-mid); }
 
 /* Counter */
 .counter-wrap {
@@ -1202,6 +1262,7 @@ body {
 
 .field-hint { font-size: .75rem; color: var(--muted); margin-top: .35rem; }
 .field-hint.error { color: var(--red); }
+.field-hint.success { color: var(--green); }
 
 .payment-divider {
   text-align: center;
@@ -1239,6 +1300,55 @@ body {
 }
 
 /* ══════════════════════
+   ADD COURT MODAL
+══════════════════════ */
+.add-court-modal { width: min(560px, 100%); }
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .75rem;
+}
+.field-row .modal-field { margin-bottom: 1rem; }
+
+.photo-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  min-height: 150px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color .2s, background .2s;
+}
+.photo-drop:hover { border-color: var(--blue-mid); background: var(--blue-light); }
+.photo-drop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .4rem;
+  color: var(--muted);
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+.photo-drop-empty svg {
+  width: 30px; height: 30px;
+  stroke: var(--muted); fill: none;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.photo-drop-empty span { font-size: .85rem; font-weight: 600; color: var(--text); }
+.photo-drop-empty small { font-size: .7rem; color: var(--muted); }
+.photo-preview {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+/* ══════════════════════
    RESPONSIVE
 ══════════════════════ */
 @media (max-width: 760px) {
@@ -1258,6 +1368,10 @@ body {
 
   .info-grid { grid-template-columns: 1fr 1fr; }
   .card-footer { flex-direction: row; }
+
+  .section-head-row { flex-direction: column; align-items: stretch; }
+  .btn-add-court { justify-content: center; }
+  .field-row { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {

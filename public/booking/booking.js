@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════
    CourtSide — Reserve Page JS
-   Handles: nav, filters, and the merged
-   Details → Payment → Success modal flow
+   Handles: nav, filters, the merged
+   Details → Payment → Success modal flow,
+   and the Add Court listing modal
 ═══════════════════════════════════ */
 
 /* ── User Dropdown ── */
@@ -28,6 +29,7 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') {
     document.getElementById('user-menu-wrap').classList.remove('open');
     closeModal();
+    closeAddCourtModal();
     cancelLogout();
   }
 });
@@ -300,6 +302,10 @@ function finishBooking({ waitlist, ref }) {
   document.getElementById('modal-backdrop').classList.add('open');
 
   showToast(waitlist ? `Added to waitlist for ${booking.name}` : `Payment confirmed for ${booking.name}! 🎉`);
+
+  if (!waitlist) {
+    sendBookingEmail(ref); // fire-and-forget, doesn't block the success view
+  }
 }
 
 /* ── Toast ── */
@@ -347,29 +353,267 @@ async function sendBookingEmail(ref) {
   }
 }
 
-function finishBooking({ waitlist, ref }) {
-  const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+/* ══════════════════════════════════════
+   ADD COURT — listing modal
+══════════════════════════════════════ */
+let newCourtPhotoDataUrl = null;
+const FALLBACK_COURT_PHOTOS = [
+  'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=480&q=80',
+  'https://images.unsplash.com/photo-1519861531473-9200262188bf?w=480&q=80',
+  'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=480&q=80'
+];
 
-  document.getElementById('success-title').textContent = waitlist ? 'Added to Waitlist' : 'Payment Successful';
-  document.getElementById('success-court').textContent = booking.name;
+function openAddCourtModal() {
+  document.getElementById('add-court-form').reset();
+  newCourtPhotoDataUrl = null;
 
-  document.getElementById('success-details').innerHTML = waitlist
-    ? `<div class="modal-detail-item" style="grid-column:1/-1">
-         You'll be notified when a slot opens up for ${booking.date}, ${booking.time}.
-       </div>`
-    : `<div class="modal-detail-item">${iconCalendar()}${booking.date}</div>
-       <div class="modal-detail-item">${iconClock()}${booking.time}</div>
-       <div class="modal-detail-item" style="grid-column:1/-1">${iconCheck()}Ref: ${ref}</div>
-       <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}₱${total} paid via GCash</div>`;
+  const preview = document.getElementById('ac-photo-preview');
+  const empty   = document.getElementById('photo-drop-empty');
+  preview.src = '';
+  preview.hidden = true;
+  empty.hidden = false;
 
-  showView('view-success');
+  document.getElementById('ac-photo-hint').textContent = '';
+  document.getElementById('ac-photo-hint').classList.remove('error');
+  document.getElementById('ac-form-hint').textContent = '';
+  document.getElementById('ac-form-hint').classList.remove('error');
 
+  const backdrop = document.getElementById('add-court-backdrop');
+  backdrop.classList.add('open');
   document.body.style.overflow = 'hidden';
-  document.getElementById('modal-backdrop').classList.add('open');
+}
 
-  showToast(waitlist ? `Added to waitlist for ${booking.name}` : `Payment confirmed for ${booking.name}! 🎉`);
+function closeAddCourtModal() {
+  document.getElementById('add-court-backdrop').classList.remove('open');
+  document.body.style.overflow = '';
+}
 
-  if (!waitlist) {
-    sendBookingEmail(ref); // fire-and-forget, doesn't block the success view
+/* Photo upload → live preview */
+document.addEventListener('DOMContentLoaded', () => {
+  const photoInput = document.getElementById('ac-photo-input');
+  if (!photoInput) return;
+
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files && photoInput.files[0];
+    const hint = document.getElementById('ac-photo-hint');
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      hint.textContent = 'Please choose an image file.';
+      hint.classList.add('error');
+      photoInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      hint.textContent = 'Image is too large — please keep it under 5MB.';
+      hint.classList.add('error');
+      photoInput.value = '';
+      return;
+    }
+
+    hint.textContent = '';
+    hint.classList.remove('error');
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      newCourtPhotoDataUrl = e.target.result;
+      const preview = document.getElementById('ac-photo-preview');
+      const empty   = document.getElementById('photo-drop-empty');
+      preview.src = newCourtPhotoDataUrl;
+      preview.hidden = false;
+      empty.hidden = true;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const form = document.getElementById('add-court-form');
+  if (form) form.addEventListener('submit', handleAddCourtSubmit);
+});
+
+function formatDatePH(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-');
+  return `${m}/${d}/${y}`;
+}
+
+function formatTime12h(timeStr) {
+  if (!timeStr) return '';
+  let [h, m] = timeStr.split(':').map(Number);
+  const period = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${String(m).padStart(2, '0')} ${period}`;
+}
+
+function handleAddCourtSubmit(e) {
+  e.preventDefault();
+
+  const name       = document.getElementById('ac-name').value.trim();
+  const address    = document.getElementById('ac-address').value.trim();
+  const date       = document.getElementById('ac-date').value;
+  const timeStart  = document.getElementById('ac-time-start').value;
+  const timeEnd    = document.getElementById('ac-time-end').value;
+  const price      = parseFloat(document.getElementById('ac-price').value);
+  const maxPlayers = parseInt(document.getElementById('ac-max-players').value, 10);
+
+  const formHint = document.getElementById('ac-form-hint');
+
+  if (!name || !address || !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
+    formHint.textContent = 'Please fill in every field before listing your court.';
+    formHint.classList.add('error');
+    return;
+  }
+  if (price < 0) {
+    formHint.textContent = 'Price per head can\'t be negative.';
+    formHint.classList.add('error');
+    return;
+  }
+  if (maxPlayers < 2) {
+    formHint.textContent = 'Max players should be at least 2.';
+    formHint.classList.add('error');
+    return;
+  }
+
+  formHint.textContent = '';
+  formHint.classList.remove('error');
+
+  const submitBtn = document.getElementById('btn-add-court-submit');
+  const originalHtml = submitBtn.innerHTML;
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = 'Listing…';
+
+  const photo = newCourtPhotoDataUrl ||
+    FALLBACK_COURT_PHOTOS[Math.floor(Math.random() * FALLBACK_COURT_PHOTOS.length)];
+
+  setTimeout(() => {
+    addCourtCard({
+      name,
+      address,
+      dateDisplay: formatDatePH(date),
+      timeDisplay: `${formatTime12h(timeStart)} – ${formatTime12h(timeEnd)}`,
+      price,
+      maxPlayers,
+      photo
+    });
+
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalHtml;
+    closeAddCourtModal();
+    showToast(`${name} was added to the listings! 🏀`);
+  }, 700);
+}
+
+function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlayers, photo }) {
+  const list = document.getElementById('court-list');
+
+  const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  const slotsLeft = maxPlayers;
+  const circumference = 87.96;
+  const dashOffset = circumference; // brand new listing: full slots available
+
+  const card = document.createElement('article');
+  card.className = 'court-card';
+  card.dataset.status = 'available';
+  card.style.setProperty('--delay', '.05s');
+
+  card.innerHTML = `
+    <div class="card-img-wrap">
+      <img src="${photo}" alt="${escapeHtml(name)} court" class="card-img" loading="lazy" />
+      <span class="img-badge new-badge">
+        <span class="pulse-dot"></span> New Listing
+      </span>
+      <div class="img-overlay"></div>
+    </div>
+
+    <div class="card-body">
+      <div class="card-head-row">
+        <div>
+          <div class="court-name-row">
+            <svg class="ball-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M4.93 4.93c4.25 4.25 10.2 5.4 15.14 3.35M4.93 19.07c4.25-4.25 5.4-10.2 3.35-15.14M19.07 19.07c-4.25-4.25-5.4-10.2-3.35-15.14" />
+            </svg>
+            <h2 class="court-name">${escapeHtml(name)}</h2>
+          </div>
+          <div class="court-addr">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+              <circle cx="12" cy="10" r="3" />
+            </svg>
+            ${escapeHtml(address)}
+          </div>
+        </div>
+        <div class="slots-ring" title="${slotsLeft} remaining slots">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#e8f0fe" stroke-width="4" />
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="${circumference}"
+              stroke-dashoffset="${dashOffset}" stroke-linecap="round" transform="rotate(-90 18 18)" />
+          </svg>
+          <div class="ring-label"><span class="ring-n">${slotsLeft}</span><span class="ring-s">left</span></div>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          ${iconCalendar()}
+          <span>${dateDisplay}</span>
+        </div>
+        <div class="info-item">
+          ${iconClock()}
+          <span>${timeDisplay}</span>
+        </div>
+        <div class="info-item highlight">
+          ${iconPeso()}
+          <span>${priceText} <em>/ head</em></span>
+        </div>
+        <div class="info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>${maxPlayers} Max Players</span>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="slots-text available-text">
+          ${iconCheck()}
+          ${slotsLeft} Remaining Slots
+        </div>
+        <button class="btn-book" onclick="openModal('${escapeJs(name)}','${dateDisplay}','${timeDisplay}','${priceText}')">
+          Book Now
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12" />
+            <polyline points="12 5 19 12 12 19" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  `;
+
+  list.prepend(card);
+  filterCourts();
+  updateHeroStats();
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escapeJs(str) {
+  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function updateHeroStats() {
+  const courtsEl = document.getElementById('stat-courts');
+  const slotsEl  = document.getElementById('stat-slots');
+  if (courtsEl) courtsEl.textContent = document.querySelectorAll('.court-card').length;
+  if (slotsEl) {
+    const total = Array.from(document.querySelectorAll('.slots-ring .ring-n'))
+      .reduce((sum, el) => sum + (parseInt(el.textContent, 10) || 0), 0);
+    slotsEl.textContent = total;
   }
 }
