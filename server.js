@@ -7,10 +7,11 @@ require("dotenv").config();
 const db = require("./db/db.js");
 const authRoutes = require("./routes/authRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const profileRoutes = require("./routes/profileRoutes");
 
 const app = express();
 
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes idle → expired
+const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 
 app.use(express.json());
 app.use(cors({
@@ -20,7 +21,7 @@ app.use(cors({
 
 app.use(session({
   store: new pgSession({
-    pool: db, // adjust once we confirm what db.js exports
+    pool: db,
     tableName: "session"
   }),
   secret: process.env.SESSION_SECRET,
@@ -29,7 +30,7 @@ app.use(session({
   rolling: true,
   cookie: {
     httpOnly: true,
-    secure: false, // set true once served over HTTPS
+    secure: false,
     maxAge: IDLE_TIMEOUT_MS
   }
 }));
@@ -38,8 +39,8 @@ app.use(express.static("public"));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/profile", profileRoutes);
 
-// default route
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/login/login.html");
 });

@@ -1,6 +1,4 @@
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
-
 const db = require("../db/db");
 const authService = require("../services/authService");
 
@@ -86,10 +84,10 @@ exports.verifyEmail = async (req, res) => {
     }
 };
 
-// ================= PROTECTED =================
+// ================= DASHBOARD (example protected route) =================
 exports.dashboard = (req, res) => {
     try {
-        res.json({ message: "Welcome " + req.user.username });
+        res.json({ message: "Welcome " + req.session.user.username });
     } catch (err) {
         res.status(500).json({ message: "Server error" });
     }

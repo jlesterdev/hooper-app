@@ -2,8 +2,32 @@
    Hooper — Reserve Page JS
    Handles: nav, filters, the merged
    Details → Payment → Success modal flow,
-   and the Add Court listing modal
+   the Add Court listing modal, and session/user info
 ═══════════════════════════════════ */
+
+/* ── Load current user into nav dropdown ── */
+async function loadCurrentUser() {
+  try {
+    const res = await fetch('/api/profile/me', { credentials: 'include' });
+
+    if (res.status === 401) {
+      window.location.href = '/login/login.html';
+      return;
+    }
+    if (!res.ok) return;
+
+    const { user } = await res.json();
+    const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase();
+    const role = user.user_type === 1 ? 'Organizer' : 'Player';
+
+    document.querySelector('.avatar-name').textContent = `${user.first_name} ${user.last_name?.[0] || ''}.`;
+    document.querySelector('.dh-avatar').textContent = initials;
+    document.querySelector('.dh-name').textContent = `${user.first_name} ${user.last_name}`;
+    document.querySelector('.dh-role').textContent = `🏀 ${role}`;
+  } catch (err) {
+    console.error('Failed to load current user:', err);
+  }
+}
 
 /* ── User Dropdown ── */
 function toggleUserMenu() {
@@ -48,15 +72,20 @@ function cancelLogout() {
   document.body.style.overflow = '';
 }
 
-function doLogout() {
+async function doLogout() {
   const btn = document.querySelector('.btn-logout-confirm');
   btn.textContent = 'Logging out…';
   btn.disabled = true;
 
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch (e) {
+    console.error('Logout request failed:', e);
+  }
+
   setTimeout(() => {
-    localStorage.removeItem("username");
     window.location.href = "/login/login.html";
-  }, 1000);
+  }, 800);
 }
 
 /* ── Filter Chips ── */
@@ -163,7 +192,6 @@ function openModal(name, date, time, rate, isFull = false) {
 function closeModal() {
   document.getElementById('modal-backdrop').classList.remove('open');
   document.body.style.overflow = '';
-  // Reset back to step 1 after the close transition finishes
   setTimeout(() => showView('view-details'), 250);
 }
 
@@ -219,7 +247,6 @@ function backToDetails() { showView('view-details'); }
 
 /* ── Step 1 → Step 2: Payment ── */
 function proceedToPayment() {
-  // Waitlist entries skip payment entirely
   if (booking.isFull) {
     finishBooking({ waitlist: true });
     return;
@@ -272,7 +299,6 @@ function confirmPayment() {
   btn.disabled = true;
   btn.innerHTML = 'Verifying…';
 
-  // Simulate a brief verification step before showing the payment result
   setTimeout(() => {
     btn.disabled = false;
     btn.innerHTML = originalText;
@@ -304,7 +330,7 @@ function finishBooking({ waitlist, ref }) {
   showToast(waitlist ? `Added to waitlist for ${booking.name}` : `Payment confirmed for ${booking.name}! 🎉`);
 
   if (!waitlist) {
-    sendBookingEmail(ref); // fire-and-forget, doesn't block the success view
+    sendBookingEmail(ref);
   }
 }
 
@@ -317,27 +343,16 @@ function showToast(msg) {
   setTimeout(() => toast.classList.remove('show'), 3500);
 }
 
-/* ── Email confirmation ── */
+/* ── Email confirmation (uses session cookie — no token needed) ── */
 async function sendBookingEmail(ref) {
-  const token = localStorage.getItem('token'); // set this in login.js on successful login
-  const name = localStorage.getItem('username') || 'Player';
-
-  if (!token) {
-    console.warn('No auth token on file — skipping confirmation email.');
-    return;
-  }
-
   const total = (booking.rate * booking.players).toFixed(2);
 
   try {
     const res = await fetch('/api/bookings/send-confirmation', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
-        name,
         court: booking.name,
         date: booking.date,
         time: booking.time,
@@ -355,13 +370,10 @@ async function sendBookingEmail(ref) {
 
 /* ══════════════════════════════════════
    PH ADDRESS HIERARCHY
-   Region → Province → City/Municipality → Barangay,
-   using the "select-philippines-address" package
-   (bundled PSGC data, loaded as an ES module from jsDelivr —
-   no API key, no rate limit, works offline once cached).
+   Region → Province → City/Municipality → Barangay
 ══════════════════════════════════════ */
 let PHAddress = null;
-let phAddressReady = null; // promise, so callers can await readiness
+let phAddressReady = null;
 
 function loadPHAddressLib() {
   if (!phAddressReady) {
@@ -377,26 +389,22 @@ function loadPHAddressLib() {
   return phAddressReady;
 }
 
-// Best-effort ZIP lookup keyed by city/municipality PSGC code.
-// The official PSGC does not include postal codes (those are assigned by PHLPost),
-// so this is a small starter map — extend it as you cover more cities,
-// or swap in a fuller postal-code dataset if you need nationwide coverage.
 const ZIP_BY_CITY_CODE = {
-  '133900': '1000', // Manila (uses sub-municipality codes for districts like Tondo)
-  '133901': '1012', // Tondo I
-  '133902': '1013', // Tondo II
-  '137404': '1100', // Quezon City
-  '137401': '1200', // Makati
-  '045521': '4026', // Sta. Rosa, Laguna
-  '137405': '1300', // Caloocan
-  '137402': '1550', // Mandaluyong
-  '137403': '1500', // San Juan
-  '137406': '1600', // Pasig
-  '137607': '1700', // Parañaque
-  '137602': '1800', // Las Piñas
-  '137601': '1900', // Muntinlupa
-  '137606': '1630', // Pasay
-  '137605': '1750', // Taguig
+  '133900': '1000',
+  '133901': '1012',
+  '133902': '1013',
+  '137404': '1100',
+  '137401': '1200',
+  '045521': '4026',
+  '137405': '1300',
+  '137402': '1550',
+  '137403': '1500',
+  '137406': '1600',
+  '137607': '1700',
+  '137602': '1800',
+  '137601': '1900',
+  '137606': '1630',
+  '137605': '1750',
 };
 
 function resetSelect(select, placeholder) {
@@ -432,7 +440,6 @@ async function onRegionChange() {
   const provinces = await PHAddress.provinces(regionCode);
 
   if (!provinces || !provinces.length) {
-    // Some regions (e.g. NCR) have no provinces — cities are listed directly under the region.
     provinceSelect.innerHTML = '<option value="' + regionCode + '">N/A (Metro Manila)</option>';
     provinceSelect.disabled = false;
     onProvinceChange();
@@ -477,7 +484,6 @@ async function onCityChange() {
     barangays.map(b => `<option value="${b.brgy_code}">${escapeHtml(b.brgy_name)}</option>`).join('');
   barangaySelect.disabled = false;
 
-  // Auto-fill ZIP based on the selected city (best-effort — see ZIP_BY_CITY_CODE above)
   const zipInput = document.getElementById('ac-zip');
   const zip = ZIP_BY_CITY_CODE[cityCode];
   zipInput.value = zip || '';
@@ -525,7 +531,6 @@ function openAddCourtModal() {
   document.getElementById('ac-form-hint').textContent = '';
   document.getElementById('ac-form-hint').classList.remove('error');
 
-  // Reset the geographic cascade back to region-only
   resetSelect(document.getElementById('ac-province'), 'Select region first');
   resetSelect(document.getElementById('ac-city'), 'Select province first');
   resetSelect(document.getElementById('ac-barangay'), 'Select city first');
@@ -542,43 +547,42 @@ function closeAddCourtModal() {
   document.body.style.overflow = '';
 }
 
-/* Photo upload → live preview */
 document.addEventListener('DOMContentLoaded', () => {
   const photoInput = document.getElementById('ac-photo-input');
-  if (!photoInput) return;
+  if (photoInput) {
+    photoInput.addEventListener('change', () => {
+      const file = photoInput.files && photoInput.files[0];
+      const hint = document.getElementById('ac-photo-hint');
+      if (!file) return;
 
-  photoInput.addEventListener('change', () => {
-    const file = photoInput.files && photoInput.files[0];
-    const hint = document.getElementById('ac-photo-hint');
-    if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        hint.textContent = 'Please choose an image file.';
+        hint.classList.add('error');
+        photoInput.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        hint.textContent = 'Image is too large — please keep it under 5MB.';
+        hint.classList.add('error');
+        photoInput.value = '';
+        return;
+      }
 
-    if (!file.type.startsWith('image/')) {
-      hint.textContent = 'Please choose an image file.';
-      hint.classList.add('error');
-      photoInput.value = '';
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      hint.textContent = 'Image is too large — please keep it under 5MB.';
-      hint.classList.add('error');
-      photoInput.value = '';
-      return;
-    }
+      hint.textContent = '';
+      hint.classList.remove('error');
 
-    hint.textContent = '';
-    hint.classList.remove('error');
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      newCourtPhotoDataUrl = e.target.result;
-      const preview = document.getElementById('ac-photo-preview');
-      const empty = document.getElementById('photo-drop-empty');
-      preview.src = newCourtPhotoDataUrl;
-      preview.hidden = false;
-      empty.hidden = true;
-    };
-    reader.readAsDataURL(file);
-  });
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        newCourtPhotoDataUrl = e.target.result;
+        const preview = document.getElementById('ac-photo-preview');
+        const empty = document.getElementById('photo-drop-empty');
+        preview.src = newCourtPhotoDataUrl;
+        preview.hidden = false;
+        empty.hidden = true;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
   const form = document.getElementById('add-court-form');
   if (form) form.addEventListener('submit', handleAddCourtSubmit);
@@ -621,7 +625,6 @@ function handleAddCourtSubmit(e) {
   const cityCode = citySelect.value;
   const barangayCode = barangaySelect.value;
 
-  const regionName = getSelectedText(regionSelect);
   const provinceName = getSelectedText(provinceSelect);
   const cityName = getSelectedText(citySelect);
   const barangayName = getSelectedText(barangaySelect);
@@ -657,8 +660,6 @@ function handleAddCourtSubmit(e) {
   formHint.textContent = '';
   formHint.classList.remove('error');
 
-  // Compose the full display address, e.g.:
-  // "123 Rizal St., Brgy. San Isidro, Quezon City, Metro Manila, 1100, Philippines"
   const provincePart = /N\/A/i.test(provinceName) ? null : provinceName;
   const address = [
     street,
@@ -701,7 +702,7 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
   const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
   const slotsLeft = maxPlayers;
   const circumference = 87.96;
-  const dashOffset = circumference; // brand new listing: full slots available
+  const dashOffset = circumference;
 
   const card = document.createElement('article');
   card.className = 'court-card';
@@ -809,27 +810,32 @@ function updateHeroStats() {
       .reduce((sum, el) => sum + (parseInt(el.textContent, 10) || 0), 0);
     slotsEl.textContent = total;
   }
-
-  /* ── Idle session timeout (client-side warning + redirect) ── */
-  const IDLE_LIMIT_MS = 15 * 60 * 1000; // must match server IDLE_TIMEOUT_MS
-  let idleTimer;
-
-  function resetIdleTimer() {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(handleIdleTimeout, IDLE_LIMIT_MS);
-  }
-
-  async function handleIdleTimeout() {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
-    } catch (e) {
-      console.error('Logout request failed:', e);
-    }
-    window.location.href = '/login/login.html?expired=1';
-  }
-
-  ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt =>
-    document.addEventListener(evt, resetIdleTimer)
-  );
-  resetIdleTimer(); // start the clock on page load
 }
+
+/* ── Idle session timeout (moved out of updateHeroStats — registers exactly once) ── */
+const IDLE_LIMIT_MS = 15 * 60 * 1000; // must match server IDLE_TIMEOUT_MS
+let idleTimer;
+
+function resetIdleTimer() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(handleIdleTimeout, IDLE_LIMIT_MS);
+}
+
+async function handleIdleTimeout() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch (e) {
+    console.error('Logout request failed:', e);
+  }
+  window.location.href = '/login/login.html?expired=1';
+}
+
+['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt =>
+  document.addEventListener(evt, resetIdleTimer)
+);
+
+/* ── Init on page load ── */
+document.addEventListener('DOMContentLoaded', () => {
+  loadCurrentUser();
+  resetIdleTimer();
+});

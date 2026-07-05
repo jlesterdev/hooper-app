@@ -3,6 +3,7 @@ async function runMigrations() {
         // Order matters! Run tables with no dependencies first.
         await require('./create-user')();  // if you have this
         await require('./create-session')();  // if you have this
+         await require('./create-user-bio')();  // if you have this
 
         console.log('All migrations completed successfully.');
         process.exit(0);

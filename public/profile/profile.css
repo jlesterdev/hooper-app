@@ -1,0 +1,401 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+    background: #eef1fb;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+/* ── Top blue bar, matches booking page nav/hero color ── */
+.top-bar {
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    padding: 1.25rem 1.5rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #dbe4ff;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.back-link:hover {
+    color: #fff;
+}
+
+.back-link svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ── Layout ── */
+.profile-layout {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 800px) {
+    .profile-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ── Cards ── */
+.profile-card,
+.sidebar-card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(30, 58, 138, .08);
+    border: 1px solid #e2e8f0;
+}
+
+/* ── Loading skeleton ── */
+.loading-text {
+    text-align: center;
+    color: #94a3b8;
+    padding: 2rem;
+}
+
+.loading-text.small {
+    font-size: .85rem;
+    padding: 1rem 0;
+}
+
+/* ── Profile header ── */
+.profile-header {
+    padding: 1.75rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.profile-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.7rem;
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.profile-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    margin: 0 0 .3rem;
+    color: #1e3a8a;
+}
+
+.profile-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: #fff7ed;
+    color: #ea580c;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: .25rem .65rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.profile-username,
+.member-since {
+    color: #94a3b8;
+    font-size: .82rem;
+    margin-top: .3rem;
+}
+
+/* ── Contact info strip ── */
+.contact-strip {
+    display: flex;
+    gap: 1.5rem;
+    padding: 1rem 1.75rem;
+    border-bottom: 1px solid #eef1f6;
+    flex-wrap: wrap;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .85rem;
+    color: #475569;
+}
+
+.contact-item svg {
+    width: 16px;
+    height: 16px;
+    stroke: #1d4ed8;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ── Sections ── */
+.profile-section {
+    padding: 1.5rem 1.75rem;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.profile-section:last-child {
+    border-bottom: none;
+}
+
+.section-label {
+    font-size: .75rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .75rem;
+}
+
+.section-label svg {
+    width: 14px;
+    height: 14px;
+    stroke: #1d4ed8;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ── Bio ── */
+.bio-text {
+    line-height: 1.6;
+    font-size: .95rem;
+    margin: 0 0 1rem;
+    color: #334155;
+}
+
+.bio-text.placeholder {
+    color: #94a3b8;
+    font-style: italic;
+}
+
+.bio-edit-row {
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+}
+
+.bio-edit-row textarea {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #1e293b;
+    padding: .65rem .8rem;
+    font-family: inherit;
+    font-size: .9rem;
+    resize: vertical;
+}
+
+.bio-edit-row textarea:focus {
+    outline: none;
+    border-color: #1d4ed8;
+}
+
+.bio-edit-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.char-count {
+    font-size: .75rem;
+    color: #94a3b8;
+}
+
+.btn-save-bio {
+    background: #f97316;
+    border: none;
+    color: #fff;
+    padding: .5rem 1.2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: .85rem;
+}
+
+.btn-save-bio:hover {
+    background: #ea580c;
+}
+
+.btn-save-bio:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+.save-status {
+    font-size: .8rem;
+    color: #16a34a;
+    opacity: 0;
+    transition: opacity .3s;
+}
+
+.save-status.show {
+    opacity: 1;
+}
+
+/* ── Tournament history ── */
+.history-empty-state {
+    text-align: center;
+    padding: 1.5rem 0;
+    color: #94a3b8;
+}
+
+.history-empty-state svg {
+    width: 34px;
+    height: 34px;
+    stroke: #cbd5e1;
+    fill: none;
+    stroke-width: 1.5;
+    margin-bottom: .6rem;
+}
+
+.history-empty-state p {
+    margin: 0;
+    font-size: .9rem;
+    color: #64748b;
+}
+
+.history-empty-state span {
+    font-size: .78rem;
+}
+
+.error-text {
+    color: #dc2626;
+    text-align: center;
+    padding: 2rem;
+}
+
+/* ── Sidebar bookings ── */
+.sidebar-card {
+    padding: 1.5rem;
+    position: sticky;
+    top: 1.5rem;
+}
+
+.booking-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: .8rem .95rem;
+    margin-bottom: .75rem;
+}
+
+.booking-item:last-child {
+    margin-bottom: 0;
+}
+
+.booking-court {
+    font-weight: 700;
+    font-size: .9rem;
+    color: #1e3a8a;
+    margin-bottom: .35rem;
+}
+
+.booking-meta {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .78rem;
+    color: #64748b;
+    margin-bottom: .2rem;
+}
+
+.booking-meta svg {
+    width: 13px;
+    height: 13px;
+    stroke: #1d4ed8;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.booking-badge {
+    display: inline-block;
+    margin-top: .5rem;
+    font-size: .68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: .2rem .55rem;
+    border-radius: 999px;
+}
+
+.booking-badge.confirmed {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.booking-badge.waitlist {
+    background: #ffedd5;
+    color: #ea580c;
+}
+
+.sidebar-empty {
+    text-align: center;
+    padding: 1.5rem 0;
+    color: #94a3b8;
+}
+
+.sidebar-empty svg {
+    width: 30px;
+    height: 30px;
+    stroke: #cbd5e1;
+    fill: none;
+    stroke-width: 1.5;
+    margin-bottom: .5rem;
+}
+
+.sidebar-empty p {
+    margin: 0;
+    font-size: .85rem;
+    color: #64748b;
+}
+
+.sidebar-empty span {
+    font-size: .75rem;
+}
+
+@media (max-width: 480px) {
+
+    .profile-header,
+    .contact-strip,
+    .profile-section {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Profile — Hooper</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/profile/profile.css" />
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <a href="/booking/booking.html" class="back-link">
+            <svg viewBox="0 0 24 24">
+                <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back to Courts
+        </a>
+    </div>
+
+    <main class="profile-layout">
+        <div class="profile-card" id="profile-card">
+            <p class="loading-text">Loading profile…</p>
+        </div>
+
+        <aside class="sidebar-card">
+            <div class="section-label">
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="16" y1="2" x2="16" y2="6" />
+                    <line x1="8" y1="2" x2="8" y2="6" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                </svg>
+                Upcoming Bookings
+            </div>
+            <div id="upcoming-list"></div>
+        </aside>
+    </main>
+
+    <script src="/profile/profile.js"></script>
+</body>
+
+</html>
