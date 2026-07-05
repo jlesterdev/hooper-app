@@ -12,5 +12,6 @@ router.post("/login", limiter, login);
 router.post("/register", register);
 router.get("/dashboard", auth, dashboard);
 router.get("/verify", authController.verifyEmail);
+router.post("/logout", authController.logout);
 
 module.exports = router;

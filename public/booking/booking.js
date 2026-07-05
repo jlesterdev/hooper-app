@@ -7,10 +7,10 @@
 
 /* ── User Dropdown ── */
 function toggleUserMenu() {
-  const wrap     = document.getElementById('user-menu-wrap');
-  const btn      = document.getElementById('user-menu-btn');
+  const wrap = document.getElementById('user-menu-wrap');
+  const btn = document.getElementById('user-menu-btn');
   const dropdown = document.getElementById('user-dropdown');
-  const isOpen   = wrap.classList.toggle('open');
+  const isOpen = wrap.classList.toggle('open');
   btn.setAttribute('aria-expanded', isOpen);
   dropdown.setAttribute('aria-hidden', !isOpen);
 }
@@ -69,8 +69,8 @@ function toggleChip(chip) {
 /* ── Search / Filter ── */
 function filterCourts() {
   const activeChip = document.querySelector('.chip.active');
-  const chipText   = activeChip ? activeChip.textContent.toLowerCase() : 'all courts';
-  const locVal     = document.getElementById('search-loc').value.toLowerCase().trim();
+  const chipText = activeChip ? activeChip.textContent.toLowerCase() : 'all courts';
+  const locVal = document.getElementById('search-loc').value.toLowerCase().trim();
 
   const cards = document.querySelectorAll('.court-card');
   let visible = 0;
@@ -80,7 +80,7 @@ function filterCourts() {
     let show = true;
 
     if (chipText === 'available' && status !== 'available') show = false;
-    if (chipText === 'full slot' && status !== 'full')      show = false;
+    if (chipText === 'full slot' && status !== 'full') show = false;
 
     if (locVal) {
       const addr = card.querySelector('.court-addr')?.textContent.toLowerCase() || '';
@@ -131,7 +131,7 @@ function openModal(name, date, time, rate, isFull = false) {
   booking = { name, date, time, rateText: rate, rate: rateNum, isFull, players: 1 };
 
   document.getElementById('modal-title').textContent = name;
-  document.getElementById('modal-pre').textContent   = isFull ? 'Join Waitlist' : 'Confirm Reservation';
+  document.getElementById('modal-pre').textContent = isFull ? 'Join Waitlist' : 'Confirm Reservation';
 
   document.getElementById('modal-details').innerHTML = `
     <div class="modal-detail-item">${iconCalendar()}${date}</div>
@@ -139,18 +139,18 @@ function openModal(name, date, time, rate, isFull = false) {
     <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}${rate} per head</div>`;
 
   document.getElementById('modal-players').value = 1;
-  document.getElementById('modal-note').value    = '';
+  document.getElementById('modal-note').value = '';
   updateTotal();
 
   const confirmBtn = document.getElementById('btn-confirm');
   if (isFull) {
     confirmBtn.innerHTML = `Join Waitlist ${iconArrowUp()}`;
     confirmBtn.style.background = 'linear-gradient(135deg,#6b7280,#4b5563)';
-    confirmBtn.style.boxShadow  = '0 4px 14px rgba(75,85,99,.3)';
+    confirmBtn.style.boxShadow = '0 4px 14px rgba(75,85,99,.3)';
   } else {
     confirmBtn.innerHTML = `Continue to Payment ${iconChevronRight()}`;
     confirmBtn.style.background = '';
-    confirmBtn.style.boxShadow  = '';
+    confirmBtn.style.boxShadow = '';
   }
 
   showView('view-details');
@@ -169,7 +169,7 @@ function closeModal() {
 
 function adjustPlayers(delta) {
   const input = document.getElementById('modal-players');
-  const next  = Math.max(1, Math.min(25, parseInt(input.value) + delta));
+  const next = Math.max(1, Math.min(25, parseInt(input.value) + delta));
   input.value = next;
   booking.players = next;
   updateTotal();
@@ -236,7 +236,7 @@ function proceedToPayment() {
     `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=CourtSide-${ref}`;
 
   const refInput = document.getElementById('gcash-ref');
-  const hint     = document.getElementById('gcash-ref-hint');
+  const hint = document.getElementById('gcash-ref-hint');
   refInput.value = '';
   hint.textContent = 'Enter the 13-digit reference number from your GCash receipt.';
   hint.classList.remove('error');
@@ -248,9 +248,9 @@ function proceedToPayment() {
 /* ── Step 2: Confirm Payment → shows the payment result in Step 3 ── */
 function confirmPayment() {
   const refInput = document.getElementById('gcash-ref');
-  const hint     = document.getElementById('gcash-ref-hint');
-  const agree    = document.getElementById('agree-policy');
-  const ref      = refInput.value.trim();
+  const hint = document.getElementById('gcash-ref-hint');
+  const agree = document.getElementById('agree-policy');
+  const ref = refInput.value.trim();
 
   if (ref.length < 6) {
     hint.textContent = 'Please enter a valid GCash reference number.';
@@ -320,7 +320,7 @@ function showToast(msg) {
 /* ── Email confirmation ── */
 async function sendBookingEmail(ref) {
   const token = localStorage.getItem('token'); // set this in login.js on successful login
-  const name  = localStorage.getItem('username') || 'Player';
+  const name = localStorage.getItem('username') || 'Player';
 
   if (!token) {
     console.warn('No auth token on file — skipping confirmation email.');
@@ -382,21 +382,21 @@ function loadPHAddressLib() {
 // so this is a small starter map — extend it as you cover more cities,
 // or swap in a fuller postal-code dataset if you need nationwide coverage.
 const ZIP_BY_CITY_CODE = {
-  '133900':'1000', // Manila (uses sub-municipality codes for districts like Tondo)
-  '133901':'1012', // Tondo I
-  '133902':'1013', // Tondo II
-  '137404':'1100', // Quezon City
-  '137401':'1200', // Makati
-  '045521':'4026', // Sta. Rosa, Laguna
-  '137405':'1300', // Caloocan
-  '137402':'1550', // Mandaluyong
-  '137403':'1500', // San Juan
-  '137406':'1600', // Pasig
-  '137607':'1700', // Parañaque
-  '137602':'1800', // Las Piñas
-  '137601':'1900', // Muntinlupa
-  '137606':'1630', // Pasay
-  '137605':'1750', // Taguig
+  '133900': '1000', // Manila (uses sub-municipality codes for districts like Tondo)
+  '133901': '1012', // Tondo I
+  '133902': '1013', // Tondo II
+  '137404': '1100', // Quezon City
+  '137401': '1200', // Makati
+  '045521': '4026', // Sta. Rosa, Laguna
+  '137405': '1300', // Caloocan
+  '137402': '1550', // Mandaluyong
+  '137403': '1500', // San Juan
+  '137406': '1600', // Pasig
+  '137607': '1700', // Parañaque
+  '137602': '1800', // Las Piñas
+  '137601': '1900', // Muntinlupa
+  '137606': '1630', // Pasay
+  '137605': '1750', // Taguig
 };
 
 function resetSelect(select, placeholder) {
@@ -419,8 +419,8 @@ async function populateRegions() {
 async function onRegionChange() {
   const regionCode = document.getElementById('ac-region').value;
   const provinceSelect = document.getElementById('ac-province');
-  const citySelect      = document.getElementById('ac-city');
-  const barangaySelect  = document.getElementById('ac-barangay');
+  const citySelect = document.getElementById('ac-city');
+  const barangaySelect = document.getElementById('ac-barangay');
 
   resetSelect(citySelect, 'Select province first');
   resetSelect(barangaySelect, 'Select city first');
@@ -446,7 +446,7 @@ async function onRegionChange() {
 
 async function onProvinceChange() {
   const provinceCode = document.getElementById('ac-province').value;
-  const citySelect     = document.getElementById('ac-city');
+  const citySelect = document.getElementById('ac-city');
   const barangaySelect = document.getElementById('ac-barangay');
 
   resetSelect(barangaySelect, 'Select city first');
@@ -464,7 +464,7 @@ async function onProvinceChange() {
 
 async function onCityChange() {
   const citySelect = document.getElementById('ac-city');
-  const cityCode   = citySelect.value;
+  const cityCode = citySelect.value;
   const barangaySelect = document.getElementById('ac-barangay');
 
   clearZip();
@@ -515,7 +515,7 @@ function openAddCourtModal() {
   newCourtPhotoDataUrl = null;
 
   const preview = document.getElementById('ac-photo-preview');
-  const empty   = document.getElementById('photo-drop-empty');
+  const empty = document.getElementById('photo-drop-empty');
   preview.src = '';
   preview.hidden = true;
   empty.hidden = false;
@@ -572,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
     reader.onload = (e) => {
       newCourtPhotoDataUrl = e.target.result;
       const preview = document.getElementById('ac-photo-preview');
-      const empty   = document.getElementById('photo-drop-empty');
+      const empty = document.getElementById('photo-drop-empty');
       preview.src = newCourtPhotoDataUrl;
       preview.hidden = false;
       empty.hidden = true;
@@ -583,12 +583,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('add-court-form');
   if (form) form.addEventListener('submit', handleAddCourtSubmit);
 
-  const regionSelect   = document.getElementById('ac-region');
+  const regionSelect = document.getElementById('ac-region');
   const provinceSelect = document.getElementById('ac-province');
-  const citySelect      = document.getElementById('ac-city');
-  if (regionSelect)   regionSelect.addEventListener('change', onRegionChange);
+  const citySelect = document.getElementById('ac-city');
+  if (regionSelect) regionSelect.addEventListener('change', onRegionChange);
   if (provinceSelect) provinceSelect.addEventListener('change', onProvinceChange);
-  if (citySelect)     citySelect.addEventListener('change', onCityChange);
+  if (citySelect) citySelect.addEventListener('change', onCityChange);
 });
 
 function formatDatePH(dateStr) {
@@ -608,37 +608,37 @@ function formatTime12h(timeStr) {
 function handleAddCourtSubmit(e) {
   e.preventDefault();
 
-  const name       = document.getElementById('ac-name').value.trim();
-  const street     = document.getElementById('ac-street').value.trim();
+  const name = document.getElementById('ac-name').value.trim();
+  const street = document.getElementById('ac-street').value.trim();
 
-  const regionSelect   = document.getElementById('ac-region');
+  const regionSelect = document.getElementById('ac-region');
   const provinceSelect = document.getElementById('ac-province');
-  const citySelect     = document.getElementById('ac-city');
+  const citySelect = document.getElementById('ac-city');
   const barangaySelect = document.getElementById('ac-barangay');
 
-  const regionCode   = regionSelect.value;
+  const regionCode = regionSelect.value;
   const provinceCode = provinceSelect.value;
-  const cityCode     = citySelect.value;
+  const cityCode = citySelect.value;
   const barangayCode = barangaySelect.value;
 
-  const regionName   = getSelectedText(regionSelect);
+  const regionName = getSelectedText(regionSelect);
   const provinceName = getSelectedText(provinceSelect);
-  const cityName     = getSelectedText(citySelect);
+  const cityName = getSelectedText(citySelect);
   const barangayName = getSelectedText(barangaySelect);
 
-  const zip     = document.getElementById('ac-zip').value.trim();
+  const zip = document.getElementById('ac-zip').value.trim();
   const country = document.getElementById('ac-country').value.trim();
 
-  const date       = document.getElementById('ac-date').value;
-  const timeStart  = document.getElementById('ac-time-start').value;
-  const timeEnd    = document.getElementById('ac-time-end').value;
-  const price      = parseFloat(document.getElementById('ac-price').value);
+  const date = document.getElementById('ac-date').value;
+  const timeStart = document.getElementById('ac-time-start').value;
+  const timeEnd = document.getElementById('ac-time-end').value;
+  const price = parseFloat(document.getElementById('ac-price').value);
   const maxPlayers = parseInt(document.getElementById('ac-max-players').value, 10);
 
   const formHint = document.getElementById('ac-form-hint');
 
   if (!name || !street || !regionCode || !provinceCode || !cityCode || !barangayCode ||
-      !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
+    !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
     formHint.textContent = 'Please fill in every field, including the full address, before listing your court.';
     formHint.classList.add('error');
     return;
@@ -802,11 +802,34 @@ function escapeJs(str) {
 
 function updateHeroStats() {
   const courtsEl = document.getElementById('stat-courts');
-  const slotsEl  = document.getElementById('stat-slots');
+  const slotsEl = document.getElementById('stat-slots');
   if (courtsEl) courtsEl.textContent = document.querySelectorAll('.court-card').length;
   if (slotsEl) {
     const total = Array.from(document.querySelectorAll('.slots-ring .ring-n'))
       .reduce((sum, el) => sum + (parseInt(el.textContent, 10) || 0), 0);
     slotsEl.textContent = total;
   }
+
+  /* ── Idle session timeout (client-side warning + redirect) ── */
+  const IDLE_LIMIT_MS = 15 * 60 * 1000; // must match server IDLE_TIMEOUT_MS
+  let idleTimer;
+
+  function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(handleIdleTimeout, IDLE_LIMIT_MS);
+  }
+
+  async function handleIdleTimeout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch (e) {
+      console.error('Logout request failed:', e);
+    }
+    window.location.href = '/login/login.html?expired=1';
+  }
+
+  ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt =>
+    document.addEventListener(evt, resetIdleTimer)
+  );
+  resetIdleTimer(); // start the clock on page load
 }

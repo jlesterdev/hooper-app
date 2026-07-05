@@ -1,12 +1,12 @@
 function verificationEmailTemplate(name, link) {
   return `
     <div style="font-family:sans-serif;max-width:480px;margin:auto">
-      <h2>Welcome to CourtSide, ${name}!</h2>
+      <h2>Welcome to Hooper, ${name}!</h2>
       <p>Please verify your email to activate your account.</p>
       <a href="${link}" style="background:#f97316;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">
         Verify Email
       </a>
-      <p style="color:#888;font-size:12px;margin-top:16px">If you didn't sign up for CourtSide, ignore this email.</p>
+      <p style="color:#888;font-size:12px;margin-top:16px">If you didn't sign up for Hooper, ignore this email.</p>
     </div>`;
 }
 

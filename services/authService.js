@@ -1,70 +1,75 @@
 const bcrypt = require("bcrypt");
-const db = require("../db/database");
-const personRepo = require("../repositories/registration/registrationRepository");
-const { calculateAge } = require("../utils/ageUtil");
+const crypto = require("crypto");
+const db = require("../db/db");
+const { sendMail } = require("../config/mailer");
+const { verificationEmailTemplate } = require("../utils/emailTemplates");
 
-// ✅ define normalizeData
-const normalizeData = (data) => ({
-    firstName: data.firstName?.trim(),
-    middleName: data.middleName?.trim() || null,
-    lastName: data.lastName?.trim(),
-    birthdate: data.birthdate,
-    gender: data.gender,
-    email: data.email?.toLowerCase().trim(),
-    mobile: data.mobile?.trim(),
-    username: data.username?.toLowerCase().trim(),
-    password: data.password,
-    confirmPassword: data.confirmPassword,
-    userType: parseInt(data.userType)
-});
-
-exports.register = async (data) => {
-    const normalized = normalizeData(data);
-
+exports.register = async function register(body) {
     const {
-        firstName, middleName, lastName, birthdate,
-        gender, email, mobile, username, password, confirmPassword, userType
-    } = normalized;
+        firstName, middleName, lastName, birthdate, gender,
+        email, mobile, username, password, confirmPassword, userType
+    } = body;
+
+    // ── Validation ──
+    if (!firstName || !lastName || !birthdate || !gender || !email ||
+        !mobile || !username || !password || !confirmPassword || !userType) {
+        throw new Error("All required fields must be filled out");
+    }
 
     if (password !== confirmPassword) {
         throw new Error("Passwords do not match");
     }
 
-    const existing = await personRepo.findByUsername(username);
-    
-    if (existing) {
-        throw new Error("Username already exists");
+    if (password.length < 8) {
+        throw new Error("Password must be at least 8 characters");
     }
 
+    // ── Check for existing username or email ──
+    const existing = await db.query(
+        `SELECT id FROM "user" WHERE user_name = $1 OR email = $2`,
+        [username, email]
+    );
+
+    if (existing.rows.length > 0) {
+        throw new Error("Username or email is already taken");
+    }
+
+    // ── Hash password ──
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    return new Promise((resolve, reject) => {
-        db.serialize(() => {
-            db.run("BEGIN TRANSACTION");
+    // ── Generate verification token (expires in 24h) ──
+    const verifyToken = crypto.randomBytes(32).toString("hex");
+    const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-            // ✅ now passes middleName and mobile
-            personRepo.insertPerson(
-                { firstName, middleName, lastName, birthdate, gender, email, mobile },
-                (err, personId) => {
-                    if (err) {
-                        db.run("ROLLBACK");
-                        return reject(err);
-                    }
+    // ── Insert user ──
+    const result = await db.query(
+        `INSERT INTO "user"
+            (first_name, middle_name, last_name, birthdate, gender,
+             email, mobile, user_name, password, user_type,
+             verified, verify_token, verify_expires)
+         VALUES
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, $12)
+         RETURNING id, user_name, email`,
+        [
+            firstName, middleName || null, lastName, birthdate, gender,
+            email, mobile, username, hashedPassword, userType,
+            verifyToken, verifyExpires
+        ]
+    );
 
-                    personRepo.insertUser(
-                        { personId, username, hashedPassword, userType },
-                        (err, userId) => {
-                            if (err) {
-                                db.run("ROLLBACK");
-                                return reject(err);
-                            }
+    const newUser = result.rows[0];
 
-                            db.run("COMMIT");
-                            resolve({ message: "Registration successful", personId, userId });
-                        }
-                    );
-                }
-            );
+    // ── Send verification email (non-blocking — don't fail registration if email fails) ──
+    try {
+        const verifyLink = `${process.env.APP_URL}/api/auth/verify?token=${verifyToken}`;
+        await sendMail({
+            to: newUser.email,
+            subject: "Verify your Hooper account",
+            html: verificationEmailTemplate(firstName, verifyLink),
         });
-    });
+    } catch (mailErr) {
+        console.error("Failed to send verification email:", mailErr.message);
+    }
+
+    return { message: "Registration successful! Please check your email to verify your account." };
 };
