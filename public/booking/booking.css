@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════
-   CourtSide — Reserve a Court Styles
+   Hooper — Reserve a Court Styles
    Theme: Athletic dark-nav + white cards
    Fonts: Barlow Condensed + DM Sans
 ═══════════════════════════════════════ */
@@ -904,16 +904,42 @@ body {
 .modal {
   background: var(--white);
   border-radius: 22px;
-  padding: 2rem;
   width: min(480px, 100%);
   box-shadow: 0 24px 60px rgba(0,0,0,.25);
   position: relative;
   transform: scale(.95) translateY(16px);
   transition: transform .3s cubic-bezier(.22,1,.36,1);
   max-height: 90vh;
-  overflow-y: auto;
+  overflow: hidden;        /* clips the scrollbar to the rounded corners */
+  display: flex;
+  flex-direction: column;
+  padding: 0;              /* padding moves to .modal-body */
 }
 .modal-backdrop.open .modal { transform: none; }
+
+.modal-body {
+  overflow-y: auto;
+  padding: 2rem;
+  /* keep the scrollbar itself a little inset from the edge */
+  scrollbar-gutter: stable;
+}
+
+/* nicer, inset-looking scrollbar (webkit) */
+.modal-body::-webkit-scrollbar { width: 8px; }
+.modal-body::-webkit-scrollbar-track { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 20px;
+  border: 2px solid var(--white); /* creates the "inset" look */
+}
+.modal-body::-webkit-scrollbar-thumb:hover { background: var(--blue-border); }
+/* Firefox */
+.modal-body { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+.modal-close {
+  position: absolute; top: 1rem; right: 1rem;
+  /* unchanged — still sits on .modal, above the scroll area */
+}
 
 .modal-close {
   position: absolute; top: 1rem; right: 1rem;
@@ -1013,6 +1039,40 @@ body {
 .modal-field input[type="number"]:focus,
 .modal-field input[type="date"]:focus,
 .modal-field input[type="time"]:focus { border-color: var(--blue-mid); }
+
+.modal-field select {
+  width: 100%;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: .65rem 2.2rem .65rem .85rem;
+  font-family: 'DM Sans', sans-serif;
+  font-size: .88rem;
+  color: var(--text);
+  background: var(--bg)
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%236b7fb8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>')
+    no-repeat right .75rem center / 14px 14px;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.modal-field select:focus { border-color: var(--blue-mid); }
+.modal-field select:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background-color: var(--border);
+  opacity: .7;
+}
+
+.modal-field input:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background-color: var(--border);
+  opacity: .7;
+}
+
+.field-row.two-col { grid-template-columns: 1fr 1fr; }
 
 /* Counter */
 .counter-wrap {
@@ -1371,7 +1431,8 @@ body {
 
   .section-head-row { flex-direction: column; align-items: stretch; }
   .btn-add-court { justify-content: center; }
-  .field-row { grid-template-columns: 1fr; }
+  .field-row,
+  .field-row.two-col { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 480px) {

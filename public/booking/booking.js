@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════
-   CourtSide — Reserve Page JS
+   Hooper — Reserve Page JS
    Handles: nav, filters, the merged
    Details → Payment → Success modal flow,
    and the Add Court listing modal
@@ -354,6 +354,153 @@ async function sendBookingEmail(ref) {
 }
 
 /* ══════════════════════════════════════
+   PH ADDRESS HIERARCHY
+   Region → Province → City/Municipality → Barangay,
+   using the "select-philippines-address" package
+   (bundled PSGC data, loaded as an ES module from jsDelivr —
+   no API key, no rate limit, works offline once cached).
+══════════════════════════════════════ */
+let PHAddress = null;
+let phAddressReady = null; // promise, so callers can await readiness
+
+function loadPHAddressLib() {
+  if (!phAddressReady) {
+    phAddressReady = import('https://cdn.jsdelivr.net/npm/select-philippines-address@1.0.6/+esm')
+      .then(mod => { PHAddress = mod; return mod; })
+      .catch(err => {
+        console.error('Failed to load PH address library:', err);
+        const regionSelect = document.getElementById('ac-region');
+        if (regionSelect) regionSelect.innerHTML = '<option value="" disabled selected>Could not load regions</option>';
+        throw err;
+      });
+  }
+  return phAddressReady;
+}
+
+// Best-effort ZIP lookup keyed by city/municipality PSGC code.
+// The official PSGC does not include postal codes (those are assigned by PHLPost),
+// so this is a small starter map — extend it as you cover more cities,
+// or swap in a fuller postal-code dataset if you need nationwide coverage.
+const ZIP_BY_CITY_CODE = {
+  '133900':'1000', // Manila (uses sub-municipality codes for districts like Tondo)
+  '133901':'1012', // Tondo I
+  '133902':'1013', // Tondo II
+  '137404':'1100', // Quezon City
+  '137401':'1200', // Makati
+  '045521':'4026', // Sta. Rosa, Laguna
+  '137405':'1300', // Caloocan
+  '137402':'1550', // Mandaluyong
+  '137403':'1500', // San Juan
+  '137406':'1600', // Pasig
+  '137607':'1700', // Parañaque
+  '137602':'1800', // Las Piñas
+  '137601':'1900', // Muntinlupa
+  '137606':'1630', // Pasay
+  '137605':'1750', // Taguig
+};
+
+function resetSelect(select, placeholder) {
+  select.innerHTML = `<option value="" disabled selected>${placeholder}</option>`;
+  select.disabled = true;
+}
+
+async function populateRegions() {
+  const regionSelect = document.getElementById('ac-region');
+  resetSelect(regionSelect, 'Loading regions…');
+
+  await loadPHAddressLib();
+  const regions = await PHAddress.regions();
+
+  regionSelect.innerHTML = '<option value="" disabled selected>Select region</option>' +
+    regions.map(r => `<option value="${r.region_code}">${escapeHtml(r.region_name)}</option>`).join('');
+  regionSelect.disabled = false;
+}
+
+async function onRegionChange() {
+  const regionCode = document.getElementById('ac-region').value;
+  const provinceSelect = document.getElementById('ac-province');
+  const citySelect      = document.getElementById('ac-city');
+  const barangaySelect  = document.getElementById('ac-barangay');
+
+  resetSelect(citySelect, 'Select province first');
+  resetSelect(barangaySelect, 'Select city first');
+  clearZip();
+
+  if (!regionCode) { resetSelect(provinceSelect, 'Select region first'); return; }
+
+  resetSelect(provinceSelect, 'Loading provinces…');
+  const provinces = await PHAddress.provinces(regionCode);
+
+  if (!provinces || !provinces.length) {
+    // Some regions (e.g. NCR) have no provinces — cities are listed directly under the region.
+    provinceSelect.innerHTML = '<option value="' + regionCode + '">N/A (Metro Manila)</option>';
+    provinceSelect.disabled = false;
+    onProvinceChange();
+    return;
+  }
+
+  provinceSelect.innerHTML = '<option value="" disabled selected>Select province</option>' +
+    provinces.map(p => `<option value="${p.province_code}">${escapeHtml(p.province_name)}</option>`).join('');
+  provinceSelect.disabled = false;
+}
+
+async function onProvinceChange() {
+  const provinceCode = document.getElementById('ac-province').value;
+  const citySelect     = document.getElementById('ac-city');
+  const barangaySelect = document.getElementById('ac-barangay');
+
+  resetSelect(barangaySelect, 'Select city first');
+  clearZip();
+
+  if (!provinceCode) { resetSelect(citySelect, 'Select province first'); return; }
+
+  resetSelect(citySelect, 'Loading cities…');
+  const cities = await PHAddress.cities(provinceCode);
+
+  citySelect.innerHTML = '<option value="" disabled selected>Select city / municipality</option>' +
+    cities.map(c => `<option value="${c.city_code}" data-name="${escapeHtml(c.city_name)}">${escapeHtml(c.city_name)}</option>`).join('');
+  citySelect.disabled = false;
+}
+
+async function onCityChange() {
+  const citySelect = document.getElementById('ac-city');
+  const cityCode   = citySelect.value;
+  const barangaySelect = document.getElementById('ac-barangay');
+
+  clearZip();
+  if (!cityCode) { resetSelect(barangaySelect, 'Select city first'); return; }
+
+  resetSelect(barangaySelect, 'Loading barangays…');
+  const barangays = await PHAddress.barangays(cityCode);
+
+  barangaySelect.innerHTML = '<option value="" disabled selected>Select barangay</option>' +
+    barangays.map(b => `<option value="${b.brgy_code}">${escapeHtml(b.brgy_name)}</option>`).join('');
+  barangaySelect.disabled = false;
+
+  // Auto-fill ZIP based on the selected city (best-effort — see ZIP_BY_CITY_CODE above)
+  const zipInput = document.getElementById('ac-zip');
+  const zip = ZIP_BY_CITY_CODE[cityCode];
+  zipInput.value = zip || '';
+  const zipHint = document.getElementById('ac-zip-hint');
+  if (zipHint) {
+    zipHint.textContent = zip ? '' : 'ZIP not on file for this city — please verify with PHLPost.';
+    zipHint.classList.toggle('error', !zip);
+  }
+}
+
+function clearZip() {
+  const zipInput = document.getElementById('ac-zip');
+  if (zipInput) zipInput.value = '';
+  const zipHint = document.getElementById('ac-zip-hint');
+  if (zipHint) { zipHint.textContent = ''; zipHint.classList.remove('error'); }
+}
+
+function getSelectedText(select) {
+  const opt = select.options[select.selectedIndex];
+  return opt ? opt.textContent : '';
+}
+
+/* ══════════════════════════════════════
    ADD COURT — listing modal
 ══════════════════════════════════════ */
 let newCourtPhotoDataUrl = null;
@@ -377,6 +524,13 @@ function openAddCourtModal() {
   document.getElementById('ac-photo-hint').classList.remove('error');
   document.getElementById('ac-form-hint').textContent = '';
   document.getElementById('ac-form-hint').classList.remove('error');
+
+  // Reset the geographic cascade back to region-only
+  resetSelect(document.getElementById('ac-province'), 'Select region first');
+  resetSelect(document.getElementById('ac-city'), 'Select province first');
+  resetSelect(document.getElementById('ac-barangay'), 'Select city first');
+  clearZip();
+  populateRegions();
 
   const backdrop = document.getElementById('add-court-backdrop');
   backdrop.classList.add('open');
@@ -428,6 +582,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const form = document.getElementById('add-court-form');
   if (form) form.addEventListener('submit', handleAddCourtSubmit);
+
+  const regionSelect   = document.getElementById('ac-region');
+  const provinceSelect = document.getElementById('ac-province');
+  const citySelect      = document.getElementById('ac-city');
+  if (regionSelect)   regionSelect.addEventListener('change', onRegionChange);
+  if (provinceSelect) provinceSelect.addEventListener('change', onProvinceChange);
+  if (citySelect)     citySelect.addEventListener('change', onCityChange);
 });
 
 function formatDatePH(dateStr) {
@@ -448,7 +609,26 @@ function handleAddCourtSubmit(e) {
   e.preventDefault();
 
   const name       = document.getElementById('ac-name').value.trim();
-  const address    = document.getElementById('ac-address').value.trim();
+  const street     = document.getElementById('ac-street').value.trim();
+
+  const regionSelect   = document.getElementById('ac-region');
+  const provinceSelect = document.getElementById('ac-province');
+  const citySelect     = document.getElementById('ac-city');
+  const barangaySelect = document.getElementById('ac-barangay');
+
+  const regionCode   = regionSelect.value;
+  const provinceCode = provinceSelect.value;
+  const cityCode     = citySelect.value;
+  const barangayCode = barangaySelect.value;
+
+  const regionName   = getSelectedText(regionSelect);
+  const provinceName = getSelectedText(provinceSelect);
+  const cityName     = getSelectedText(citySelect);
+  const barangayName = getSelectedText(barangaySelect);
+
+  const zip     = document.getElementById('ac-zip').value.trim();
+  const country = document.getElementById('ac-country').value.trim();
+
   const date       = document.getElementById('ac-date').value;
   const timeStart  = document.getElementById('ac-time-start').value;
   const timeEnd    = document.getElementById('ac-time-end').value;
@@ -457,8 +637,9 @@ function handleAddCourtSubmit(e) {
 
   const formHint = document.getElementById('ac-form-hint');
 
-  if (!name || !address || !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
-    formHint.textContent = 'Please fill in every field before listing your court.';
+  if (!name || !street || !regionCode || !provinceCode || !cityCode || !barangayCode ||
+      !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
+    formHint.textContent = 'Please fill in every field, including the full address, before listing your court.';
     formHint.classList.add('error');
     return;
   }
@@ -475,6 +656,18 @@ function handleAddCourtSubmit(e) {
 
   formHint.textContent = '';
   formHint.classList.remove('error');
+
+  // Compose the full display address, e.g.:
+  // "123 Rizal St., Brgy. San Isidro, Quezon City, Metro Manila, 1100, Philippines"
+  const provincePart = /N\/A/i.test(provinceName) ? null : provinceName;
+  const address = [
+    street,
+    `Brgy. ${barangayName}`,
+    cityName,
+    provincePart,
+    zip,
+    country
+  ].filter(Boolean).join(', ');
 
   const submitBtn = document.getElementById('btn-add-court-submit');
   const originalHtml = submitBtn.innerHTML;

@@ -589,83 +589,127 @@
         </svg>
       </button>
 
-      <div class="modal-header">
-        <span class="modal-icon">🏟️</span>
-        <div>
-          <p class="modal-pre">List a New Court</p>
-          <h3 class="modal-title" id="add-court-title">Add Court Details</h3>
+      <div class="modal-body">
+        <div class="modal-header">
+          <span class="modal-icon">🏟️</span>
+          <div>
+            <p class="modal-pre">List a New Court</p>
+            <h3 class="modal-title" id="add-court-title">Add Court Details</h3>
+          </div>
         </div>
-      </div>
 
-      <form id="add-court-form" novalidate>
+        <form id="add-court-form" novalidate>
 
-        <!-- Photo upload -->
-        <div class="modal-field">
-          <label for="ac-photo-input">Court Photo</label>
-          <label class="photo-drop" id="photo-drop" for="ac-photo-input">
-            <img id="ac-photo-preview" class="photo-preview" alt="" hidden />
-            <div class="photo-drop-empty" id="photo-drop-empty">
-              <svg viewBox="0 0 24 24">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              <span>Click to upload a photo</span>
-              <small>PNG or JPG, up to 5MB</small>
+          <!-- Photo upload -->
+          <div class="modal-field">
+            <label for="ac-photo-input">Court Photo</label>
+            <label class="photo-drop" id="photo-drop" for="ac-photo-input">
+              <img id="ac-photo-preview" class="photo-preview" alt="" hidden />
+              <div class="photo-drop-empty" id="photo-drop-empty">
+                <svg viewBox="0 0 24 24">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <span>Click to upload a photo</span>
+                <small>PNG or JPG, up to 5MB</small>
+              </div>
+            </label>
+            <input type="file" id="ac-photo-input" accept="image/*" hidden />
+            <p class="field-hint" id="ac-photo-hint"></p>
+          </div>
+
+          <div class="modal-field">
+            <label for="ac-name">Court Name</label>
+            <input type="text" id="ac-name" placeholder="e.g. Barangay Sports Complex" required />
+          </div>
+
+          <div class="modal-field">
+            <label for="ac-street">Street Address</label>
+            <input type="text" id="ac-street" placeholder="House No., Street, Subdivision" required />
+          </div>
+
+          <div class="field-row two-col">
+            <div class="modal-field">
+              <label for="ac-region">Region</label>
+              <select id="ac-region" required>
+                <option value="" disabled selected>Loading regions…</option>
+              </select>
             </div>
-          </label>
-          <input type="file" id="ac-photo-input" accept="image/*" hidden />
-          <p class="field-hint" id="ac-photo-hint"></p>
-        </div>
-
-        <div class="modal-field">
-          <label for="ac-name">Court Name</label>
-          <input type="text" id="ac-name" placeholder="e.g. Barangay Sports Complex" required />
-        </div>
-
-        <div class="modal-field">
-          <label for="ac-address">Address</label>
-          <input type="text" id="ac-address" placeholder="Street, barangay, city" required />
-        </div>
-
-        <div class="field-row">
-          <div class="modal-field">
-            <label for="ac-date">Date Schedule</label>
-            <input type="date" id="ac-date" required />
+            <div class="modal-field">
+              <label for="ac-province">Province</label>
+              <select id="ac-province" required disabled>
+                <option value="" disabled selected>Select region first</option>
+              </select>
+            </div>
           </div>
-          <div class="modal-field">
-            <label for="ac-time-start">Time Start</label>
-            <input type="time" id="ac-time-start" required />
-          </div>
-          <div class="modal-field">
-            <label for="ac-time-end">Time End</label>
-            <input type="time" id="ac-time-end" required />
-          </div>
-        </div>
 
-        <div class="field-row">
-          <div class="modal-field">
-            <label for="ac-price">Price per Head (₱)</label>
-            <input type="number" id="ac-price" min="0" step="1" placeholder="e.g. 300" required />
+          <div class="field-row two-col">
+            <div class="modal-field">
+              <label for="ac-city">City / Municipality</label>
+              <select id="ac-city" required disabled>
+                <option value="" disabled selected>Select province first</option>
+              </select>
+            </div>
+            <div class="modal-field">
+              <label for="ac-barangay">Barangay</label>
+              <select id="ac-barangay" required disabled>
+                <option value="" disabled selected>Select city first</option>
+              </select>
+            </div>
           </div>
-          <div class="modal-field">
-            <label for="ac-max-players">Max Players</label>
-            <input type="number" id="ac-max-players" min="2" step="1" placeholder="e.g. 20" required />
+
+          <div class="field-row two-col">
+            <div class="modal-field">
+              <label for="ac-zip">ZIP Code</label>
+              <input type="text" id="ac-zip" placeholder="Auto-filled" disabled />
+              <p class="field-hint" id="ac-zip-hint"></p>
+            </div>
+            <div class="modal-field">
+              <label for="ac-country">Country</label>
+              <input type="text" id="ac-country" value="Philippines" disabled />
+            </div>
           </div>
-        </div>
 
-        <p class="field-hint" id="ac-form-hint"></p>
+          <div class="field-row">
+            <div class="modal-field">
+              <label for="ac-date">Date Schedule</label>
+              <input type="date" id="ac-date" required />
+            </div>
+            <div class="modal-field">
+              <label for="ac-time-start">Time Start</label>
+              <input type="time" id="ac-time-start" required />
+            </div>
+            <div class="modal-field">
+              <label for="ac-time-end">Time End</label>
+              <input type="time" id="ac-time-end" required />
+            </div>
+          </div>
 
-        <div class="modal-actions">
-          <button type="button" class="btn-cancel" onclick="closeAddCourtModal()">Cancel</button>
-          <button type="submit" class="btn-confirm" id="btn-add-court-submit">
-            List Court
-            <svg viewBox="0 0 24 24">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-          </button>
-        </div>
-      </form>
+          <div class="field-row">
+            <div class="modal-field">
+              <label for="ac-price">Price per Head (₱)</label>
+              <input type="number" id="ac-price" min="0" step="1" placeholder="e.g. 300" required />
+            </div>
+            <div class="modal-field">
+              <label for="ac-max-players">Max Players</label>
+              <input type="number" id="ac-max-players" min="2" step="1" placeholder="e.g. 20" required />
+            </div>
+          </div>
+
+          <p class="field-hint" id="ac-form-hint"></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeAddCourtModal()">Cancel</button>
+            <button type="submit" class="btn-confirm" id="btn-add-court-submit">
+              List Court
+              <svg viewBox="0 0 24 24">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
