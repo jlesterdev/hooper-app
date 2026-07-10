@@ -1,4 +1,4 @@
-const db = require('../db/db');
+const db = require('../../../db/db');
 
 module.exports = async function createUserTable() {
     await db.query(`
@@ -30,5 +30,4 @@ module.exports = async function createUserTable() {
             deleted_at      TIMESTAMP
         )
     `);
-    console.log('Table user created or already exists.');
 };

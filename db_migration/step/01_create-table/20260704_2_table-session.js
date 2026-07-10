@@ -1,4 +1,4 @@
-const db = require('../db/db');
+const db = require('../../../db/db');
 
 module.exports = async function createSessionTable() {
     await db.query(`
@@ -12,5 +12,4 @@ module.exports = async function createSessionTable() {
     await db.query(`
         CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire")
     `);
-    console.log('Session table created or already exists.');
 };
