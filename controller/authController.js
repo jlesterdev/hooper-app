@@ -1,38 +1,37 @@
 const bcrypt = require("bcrypt");
 const db = require("../db/db");
 const authService = require("../services/authService");
+const asyncHandler = require("../utils/asyncHandler");
 
 // ================= LOGIN =================
-exports.login = async (req, res) => {
-    try {
-        let { username, password } = req.body;
+exports.login = asyncHandler(async (req, res) => {
+    let { username, password } = req.body;
 
-        if (!username || !password) {
-            return res.status(400).json({ message: "Missing username or password" });
-        }
-
-        username = username.trim();
-
-        const result = await db.query(
-            `SELECT user_name, password FROM "user" WHERE user_name = $1`,
-            [username]
-        );
-
-        const user = result.rows[0];
-        if (!user) return res.status(400).json({ message: "User not found" });
-
-        const match = await bcrypt.compare(password, user.password);
-        if (!match) return res.status(400).json({ message: "Wrong password" });
-
-        req.session.user = { username: user.user_name };
-
-        res.json({ message: "Login successful", username: user.user_name });
-
-    } catch (err) {
-        console.log("❌ Login error:", err);
-        return res.status(500).json({ message: "Server error" });
+    if (!username || !password) {
+        return res.status(400).json({ message: "Missing username or password" });
     }
-};
+
+    username = username.trim();
+
+    const result = await db.query(
+        `SELECT user_name, password, verified FROM "user" WHERE user_name = $1`,
+        [username]
+    );
+
+    const user = result.rows[0];
+    if (!user) return res.status(400).json({ message: "User not found" });
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match) return res.status(400).json({ message: "Wrong password" });
+
+    if (!user.verified) {
+        return res.status(403).json({ message: "Please verify your email before logging in" });
+    }
+
+    req.session.user = { username: user.user_name };
+
+    res.json({ message: "Login successful", username: user.user_name });
+});
 
 // ================= LOGOUT =================
 exports.logout = (req, res) => {
@@ -85,10 +84,6 @@ exports.verifyEmail = async (req, res) => {
 };
 
 // ================= DASHBOARD (example protected route) =================
-exports.dashboard = (req, res) => {
-    try {
-        res.json({ message: "Welcome " + req.session.user.username });
-    } catch (err) {
-        res.status(500).json({ message: "Server error" });
-    }
-};
+exports.dashboard = asyncHandler(async (req, res) => {
+    res.json({ message: "Welcome " + req.session.user.username });
+});
