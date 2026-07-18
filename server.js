@@ -30,7 +30,7 @@ app.use(session({
   rolling: true,
   cookie: {
     httpOnly: true,
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     maxAge: IDLE_TIMEOUT_MS
   }
 }));
@@ -43,6 +43,11 @@ app.use("/api/profile", profileRoutes);
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/login/login.html");
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ message: "Server error" });
 });
 
 app.listen(process.env.PORT, () => {
