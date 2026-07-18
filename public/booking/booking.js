@@ -28,6 +28,9 @@ async function loadCurrentUser() {
     const organizerTab = document.getElementById('nav-organizer-tab');
     if (organizerTab && user.user_type === 1) organizerTab.style.display = '';
 
+    const reportsTab = document.getElementById('nav-reports-tab');
+    if (reportsTab && user.user_type === 1) reportsTab.style.display = '';
+
     const addCourtBtn = document.getElementById('btn-add-court');
     if (addCourtBtn && user.user_type === 1) addCourtBtn.style.display = '';
   } catch (err) {
@@ -106,6 +109,7 @@ function filterCourts() {
   const activeChip = document.querySelector('.chip.active');
   const chipText = activeChip ? activeChip.textContent.toLowerCase() : 'all courts';
   const locVal = document.getElementById('search-loc').value.toLowerCase().trim();
+  const dateVal = document.getElementById('search-date').value; // '' or 'YYYY-MM-DD'
 
   const cards = document.querySelectorAll('.court-card');
   let visible = 0;
@@ -122,6 +126,8 @@ function filterCourts() {
       const name = card.querySelector('.court-name')?.textContent.toLowerCase() || '';
       if (!addr.includes(locVal) && !name.includes(locVal)) show = false;
     }
+
+    if (dateVal && card.dataset.eventDateIso !== dateVal) show = false;
 
     card.style.display = show ? '' : 'none';
     if (show) visible++;
@@ -646,6 +652,11 @@ function formatTime12h(timeStr) {
   return `${h}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+function mmddyyyyToIso(dateDisplay) {
+  const [mm, dd, yyyy] = dateDisplay.split('/');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 async function handleAddCourtSubmit(e) {
   e.preventDefault();
 
@@ -784,6 +795,7 @@ function renderCourtCard(schedule) {
   const card = document.createElement('article');
   card.className = `court-card${isFull ? ' full' : ''}`;
   card.dataset.status = isFull ? 'full' : 'available';
+  card.dataset.eventDateIso = mmddyyyyToIso(dateDisplay);
   card.style.setProperty('--delay', '.05s');
 
   card.innerHTML = `
@@ -859,6 +871,61 @@ function renderCourtCard(schedule) {
   return card;
 }
 
+function renderHeroPreview(courts) {
+  const container = document.getElementById('hero-preview');
+  if (!container) return;
+
+  const upcoming = courts
+    .filter(c => c.status !== 'full')
+    .slice()
+    .sort((a, b) => mmddyyyyToIso(a.dateDisplay).localeCompare(mmddyyyyToIso(b.dateDisplay)))
+    .slice(0, 4);
+
+  if (!upcoming.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <span class="hero-preview-label">Upcoming Games</span>
+    <div class="hero-preview-list">
+      ${upcoming.map(c => `
+        <button class="hero-preview-card" data-schedule-id="${c.scheduleId}">
+          <span class="hp-name">${escapeHtml(c.name)}</span>
+          <span class="hp-meta">${escapeHtml(c.dateDisplay)} · ${escapeHtml(c.timeDisplay)}</span>
+          <span class="hp-slots">${c.slotsRemaining} slots left</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  upcoming.forEach(c => {
+    container.querySelector(`[data-schedule-id="${c.scheduleId}"]`)
+      .addEventListener('click', () => openModal(c));
+  });
+}
+
+/* ── MVP Spotlight ── */
+async function loadMvp() {
+  const banner = document.getElementById('mvp-banner');
+  if (!banner) return;
+
+  try {
+    const res = await fetch('/api/courts/mvp', { credentials: 'include' });
+    if (!res.ok) throw new Error('Failed to load MVP');
+
+    const { mvp } = await res.json();
+    if (!mvp) return;
+
+    document.getElementById('mvp-text').innerHTML =
+      `<strong>${escapeHtml(mvp.name)}</strong> pulled up with a squad of <strong>${mvp.players}</strong> at ` +
+      `${escapeHtml(mvp.courtName)} on ${escapeHtml(mvp.dateDisplay)} — biggest crew of the game! 🔥`;
+    banner.hidden = false;
+  } catch (err) {
+    console.error('Failed to load MVP spotlight:', err);
+  }
+}
+
 async function loadCourts() {
   const list = document.getElementById('court-list');
   const status = document.getElementById('courts-status');
@@ -881,6 +948,7 @@ async function loadCourts() {
       courts.forEach(schedule => list.appendChild(renderCourtCard(schedule)));
     }
 
+    renderHeroPreview(courts);
     filterCourts();
     updateHeroStats();
   } catch (err) {
@@ -932,5 +1000,6 @@ async function handleIdleTimeout() {
 document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
   loadCourts();
+  loadMvp();
   resetIdleTimer();
 });
