@@ -27,6 +27,9 @@ async function loadCurrentUser() {
 
     const organizerTab = document.getElementById('nav-organizer-tab');
     if (organizerTab && user.user_type === 1) organizerTab.style.display = '';
+
+    const addCourtBtn = document.getElementById('btn-add-court');
+    if (addCourtBtn && user.user_type === 1) addCourtBtn.style.display = '';
   } catch (err) {
     console.error('Failed to load current user:', err);
   }
@@ -133,7 +136,7 @@ function filterCourts() {
    Steps live as .view elements inside
    #booking-modal: view-details → view-payment → view-success
 ══════════════════════════════════════ */
-let booking = { name: '', date: '', time: '', rateText: '', rate: 0, isFull: false, players: 1 };
+let booking = { scheduleId: null, name: '', date: '', time: '', rateText: '', rate: 0, isFull: false, players: 1 };
 
 function iconCalendar() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
@@ -156,11 +159,22 @@ function iconCheckSmall() {
 function iconArrowUp() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M18 15l-6-6-6 6"/></svg>`;
 }
+function iconAlertCircle() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+}
+function iconTriangleAlert() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+}
+function iconChevronRightSmall() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+}
 
 /* ── Open modal (Step 1: Details) ── */
-function openModal(name, date, time, rate, isFull = false) {
-  const rateNum = parseFloat(rate.replace(/[^0-9.]/g, ''));
-  booking = { name, date, time, rateText: rate, rate: rateNum, isFull, players: 1 };
+function openModal(schedule) {
+  const { scheduleId, name, dateDisplay: date, timeDisplay: time, price, status } = schedule;
+  const isFull = status === 'full';
+  const rate = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  booking = { scheduleId, name, date, time, rateText: rate, rate: price, isFull, players: 1 };
 
   document.getElementById('modal-title').textContent = name;
   document.getElementById('modal-pre').textContent = isFull ? 'Join Waitlist' : 'Confirm Reservation';
@@ -266,10 +280,7 @@ async function proceedToPayment() {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        court: booking.name,
-        date: booking.date,
-        time: booking.time,
-        price: booking.rate,
+        courtScheduleId: booking.scheduleId,
         players: booking.players
       })
     });
@@ -635,7 +646,7 @@ function formatTime12h(timeStr) {
   return `${h}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-function handleAddCourtSubmit(e) {
+async function handleAddCourtSubmit(e) {
   e.preventDefault();
 
   const name = document.getElementById('ac-name').value.trim();
@@ -651,6 +662,7 @@ function handleAddCourtSubmit(e) {
   const cityCode = citySelect.value;
   const barangayCode = barangaySelect.value;
 
+  const regionName = getSelectedText(regionSelect);
   const provinceName = getSelectedText(provinceSelect);
   const cityName = getSelectedText(citySelect);
   const barangayName = getSelectedText(barangaySelect);
@@ -686,62 +698,99 @@ function handleAddCourtSubmit(e) {
   formHint.textContent = '';
   formHint.classList.remove('error');
 
-  const provincePart = /N\/A/i.test(provinceName) ? null : provinceName;
-  const address = [
-    street,
-    `Brgy. ${barangayName}`,
-    cityName,
-    provincePart,
-    zip,
-    country
-  ].filter(Boolean).join(', ');
+  const isNCR = /N\/A/i.test(provinceName);
+  const photo = newCourtPhotoDataUrl ||
+    FALLBACK_COURT_PHOTOS[Math.floor(Math.random() * FALLBACK_COURT_PHOTOS.length)];
 
   const submitBtn = document.getElementById('btn-add-court-submit');
   const originalHtml = submitBtn.innerHTML;
   submitBtn.disabled = true;
   submitBtn.innerHTML = 'Listing…';
 
-  const photo = newCourtPhotoDataUrl ||
-    FALLBACK_COURT_PHOTOS[Math.floor(Math.random() * FALLBACK_COURT_PHOTOS.length)];
-
-  setTimeout(() => {
-    addCourtCard({
-      name,
-      address,
-      dateDisplay: formatDatePH(date),
-      timeDisplay: `${formatTime12h(timeStart)} – ${formatTime12h(timeEnd)}`,
-      price,
-      maxPlayers,
-      photo
+  try {
+    const res = await fetch('/api/courts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        name, street,
+        regionCode, regionName,
+        provinceCode: isNCR ? '' : provinceCode,
+        provinceName: isNCR ? '' : provinceName,
+        cityCode, cityName,
+        barangayCode, barangayName,
+        zip, country,
+        date, timeStart, timeEnd,
+        price, maxPlayers, photo
+      })
     });
 
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = originalHtml;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Could not list this court. Please try again.');
+
     closeAddCourtModal();
     showToast(`${name} was added to the listings! 🏀`);
-  }, 700);
+    await loadCourts();
+  } catch (err) {
+    console.error('Failed to create court:', err);
+    formHint.textContent = err.message || 'Could not list this court. Please try again.';
+    formHint.classList.add('error');
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = originalHtml;
+  }
 }
 
-function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlayers, photo }) {
-  const list = document.getElementById('court-list');
+/* ══════════════════════════════════════
+   COURT LISTINGS — loaded from /api/courts
+══════════════════════════════════════ */
+const RING_CIRCUMFERENCE = 87.96;
+const LOW_SLOTS_THRESHOLD = 3;
+
+function renderCourtCard(schedule) {
+  const { scheduleId, name, address, photo, dateDisplay, timeDisplay, price, maxPlayers,
+    slotsRemaining, status, confirmedPlayers, confirmedCount, pendingCount } = schedule;
 
   const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-  const slotsLeft = maxPlayers;
-  const circumference = 87.96;
-  const dashOffset = circumference;
+  const isFull = status === 'full';
+  const isLow = !isFull && slotsRemaining <= LOW_SLOTS_THRESHOLD;
+  const dashOffset = RING_CIRCUMFERENCE * (slotsRemaining / maxPlayers);
+
+  const ringColor = isFull ? '#ef4444' : isLow ? '#f97316' : '#22c55e';
+  const ringTrack = isFull ? '#fee2e2' : isLow ? '#fff7ed' : '#e8f0fe';
+  const ringLabelStyle = isFull || isLow ? ` style="color:${ringColor}"` : '';
+
+  const badge = isFull
+    ? `<span class="img-badge full-badge">Full Slot</span>`
+    : isLow
+      ? `<span class="img-badge warning-badge"><span class="pulse-dot orange"></span> ${slotsRemaining} Left</span>`
+      : `<span class="img-badge available-badge"><span class="pulse-dot"></span> Open</span>`;
+
+  const slotsText = isFull
+    ? `<div class="slots-text full-text">${iconAlertCircle()}No Remaining Slots</div>`
+    : isLow
+      ? `<div class="slots-text warning-text">${iconTriangleAlert()}Only ${slotsRemaining} Slot${slotsRemaining !== 1 ? 's' : ''} Left!</div>`
+      : `<div class="slots-text available-text">${iconCheck()}${slotsRemaining} Remaining Slots</div>`;
+
+  const bookBtn = isFull
+    ? `<button class="btn-book btn-waitlist" data-action="book">Join Waitlist ${iconArrowUp()}</button>`
+    : `<button class="btn-book${isLow ? ' urgent' : ''}" data-action="book">Book Now ${iconChevronRightSmall()}</button>`;
+
+  const playersLine = confirmedCount > 0
+    ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
+    : 'No players confirmed yet';
+  const pendingNote = pendingCount > 0 ? ` · ${pendingCount} awaiting confirmation` : '';
 
   const card = document.createElement('article');
-  card.className = 'court-card';
-  card.dataset.status = 'available';
+  card.className = `court-card${isFull ? ' full' : ''}`;
+  card.dataset.status = isFull ? 'full' : 'available';
   card.style.setProperty('--delay', '.05s');
 
   card.innerHTML = `
     <div class="card-img-wrap">
       <img src="${photo}" alt="${escapeHtml(name)} court" class="card-img" loading="lazy" />
-      <span class="img-badge new-badge">
-        <span class="pulse-dot"></span> New Listing
-      </span>
-      <div class="img-overlay"></div>
+      ${badge}
+      <div class="img-overlay${isFull ? ' full-overlay' : ''}"></div>
     </div>
 
     <div class="card-body">
@@ -762,13 +811,13 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
             ${escapeHtml(address)}
           </div>
         </div>
-        <div class="slots-ring" title="${slotsLeft} remaining slots">
+        <div class="slots-ring${isFull ? ' full-ring' : ''}" title="${slotsRemaining} remaining slots">
           <svg viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#e8f0fe" stroke-width="4" />
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="${circumference}"
+            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringTrack}" stroke-width="4" />
+            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringColor}" stroke-width="4" stroke-dasharray="${RING_CIRCUMFERENCE}"
               stroke-dashoffset="${dashOffset}" stroke-linecap="round" transform="rotate(-90 18 18)" />
           </svg>
-          <div class="ring-label"><span class="ring-n">${slotsLeft}</span><span class="ring-s">left</span></div>
+          <div class="ring-label"><span class="ring-n"${ringLabelStyle}>${slotsRemaining}</span><span class="ring-s">left</span></div>
         </div>
       </div>
 
@@ -796,35 +845,54 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
         </div>
       </div>
 
+      <div class="players-joined">${playersLine}${pendingNote}</div>
+
       <div class="card-footer">
-        <div class="slots-text available-text">
-          ${iconCheck()}
-          ${slotsLeft} Remaining Slots
-        </div>
-        <button class="btn-book" onclick="openModal('${escapeJs(name)}','${dateDisplay}','${timeDisplay}','${priceText}')">
-          Book Now
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12" />
-            <polyline points="12 5 19 12 12 19" />
-          </svg>
-        </button>
+        ${slotsText}
+        ${bookBtn}
       </div>
     </div>
   `;
 
-  list.prepend(card);
-  filterCourts();
-  updateHeroStats();
+  card.querySelector('[data-action="book"]').addEventListener('click', () => openModal(schedule));
+
+  return card;
+}
+
+async function loadCourts() {
+  const list = document.getElementById('court-list');
+  const status = document.getElementById('courts-status');
+
+  try {
+    const res = await fetch('/api/courts', { credentials: 'include' });
+
+    if (res.status === 401) {
+      window.location.href = '/login/login.html';
+      return;
+    }
+    if (!res.ok) throw new Error('Failed to load courts');
+
+    const { courts } = await res.json();
+
+    list.innerHTML = '';
+    if (!courts.length) {
+      list.innerHTML = '<p class="courts-status" id="courts-status">No courts listed yet — check back soon, or list one yourself.</p>';
+    } else {
+      courts.forEach(schedule => list.appendChild(renderCourtCard(schedule)));
+    }
+
+    filterCourts();
+    updateHeroStats();
+  } catch (err) {
+    console.error('Failed to load courts:', err);
+    if (status) status.textContent = 'Could not load courts. Please refresh the page.';
+  }
 }
 
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
-}
-
-function escapeJs(str) {
-  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 function updateHeroStats() {
@@ -863,5 +931,6 @@ async function handleIdleTimeout() {
 /* ── Init on page load ── */
 document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
+  loadCourts();
   resetIdleTimer();
 });

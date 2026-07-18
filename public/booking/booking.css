@@ -587,6 +587,16 @@ body {
 .info-item.highlight svg { stroke: var(--blue-mid); }
 .info-item em { font-style: normal; color: var(--muted); font-weight: 400; margin-left: .15rem; }
 
+/* Players who booked this game */
+.players-joined {
+  font-size: .8rem;
+  color: var(--muted);
+  padding-top: .6rem;
+  border-top: 1px solid var(--border);
+  margin-top: .1rem;
+}
+.players-joined strong { color: var(--text); }
+
 /* Card footer */
 .card-footer {
   display: flex;

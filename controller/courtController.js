@@ -1,0 +1,123 @@
+const db = require("../db/db");
+const asyncHandler = require("../utils/asyncHandler");
+
+function buildAddress(row) {
+    return [
+        row.street_address,
+        row.barangay_name ? `Brgy. ${row.barangay_name}` : null,
+        row.city_name,
+        row.province_name,
+        row.zip_code,
+        row.country,
+    ].filter(Boolean).join(", ");
+}
+
+// ================= LIST COURTS =================
+exports.listCourts = asyncHandler(async (req, res) => {
+    const result = await db.query(`
+        SELECT
+            cs.id AS schedule_id,
+            c.name AS court_name,
+            c.photo_url,
+            a.street_address, a.barangay_name, a.city_name, a.province_name, a.zip_code, a.country,
+            to_char(cs.event_date, 'MM/DD/YYYY') AS date_display,
+            to_char(cs.start_time, 'FMHH12:MI AM') || ' - ' || to_char(cs.end_time, 'FMHH12:MI AM') AS time_display,
+            cs.price_per_head,
+            cs.max_players,
+            cs.slots_remaining,
+            COALESCE(pl.confirmed_names, ARRAY[]::text[]) AS confirmed_players,
+            COALESCE(pl.confirmed_count, 0)::int AS confirmed_count,
+            COALESCE(pl.pending_count, 0)::int AS pending_count
+        FROM "court_schedule" cs
+        JOIN "court" c ON c.id = cs.court_id
+        JOIN "address" a ON a.id = c.address_id
+        LEFT JOIN LATERAL (
+            SELECT
+                array_agg(DISTINCT (u.first_name || ' ' || left(u.last_name, 1) || '.')) FILTER (WHERE b.status = 'confirmed') AS confirmed_names,
+                count(*) FILTER (WHERE b.status = 'confirmed') AS confirmed_count,
+                count(*) FILTER (WHERE b.status = 'awaiting_verification') AS pending_count
+            FROM "booking" b
+            JOIN "user" u ON u.id = b.user_id
+            WHERE b.court_schedule_id = cs.id
+        ) pl ON true
+        WHERE cs.event_status = 1
+        ORDER BY cs.created_at DESC
+    `);
+
+    const courts = result.rows.map(row => ({
+        scheduleId: row.schedule_id,
+        name: row.court_name,
+        address: buildAddress(row),
+        photo: row.photo_url,
+        dateDisplay: row.date_display,
+        timeDisplay: row.time_display,
+        price: Number(row.price_per_head),
+        maxPlayers: row.max_players,
+        slotsRemaining: row.slots_remaining,
+        status: row.slots_remaining > 0 ? "available" : "full",
+        confirmedPlayers: row.confirmed_players,
+        confirmedCount: row.confirmed_count,
+        pendingCount: row.pending_count,
+    }));
+
+    res.json({ courts });
+});
+
+// ================= CREATE COURT (organizer) =================
+exports.createCourt = asyncHandler(async (req, res) => {
+    const {
+        name, street,
+        regionCode, regionName,
+        provinceCode, provinceName,
+        cityCode, cityName,
+        barangayCode, barangayName,
+        zip, country,
+        date, timeStart, timeEnd,
+        price, maxPlayers, photo,
+    } = req.body;
+
+    const priceNum = Number(price);
+    const maxPlayersNum = parseInt(maxPlayers, 10);
+
+    if (!name || !street || !regionCode || !regionName || !cityCode || !cityName ||
+        !barangayCode || !barangayName || !date || !timeStart || !timeEnd ||
+        !Number.isFinite(priceNum) || !Number.isInteger(maxPlayersNum)) {
+        return res.status(400).json({ message: "Please fill in every field, including the full address." });
+    }
+    if (priceNum < 0) {
+        return res.status(400).json({ message: "Price per head can't be negative." });
+    }
+    if (maxPlayersNum < 2) {
+        return res.status(400).json({ message: "Max players should be at least 2." });
+    }
+
+    const addressResult = await db.query(
+        `INSERT INTO "address"
+            (street_address, region_code, province_code, city_code, barangay_code,
+             region_name, province_name, city_name, barangay_name, zip_code, country)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         RETURNING id`,
+        [
+            street, regionCode, provinceCode || null, cityCode, barangayCode,
+            regionName, provinceName || null, cityName, barangayName,
+            zip || null, country || "Philippines",
+        ]
+    );
+    const addressId = addressResult.rows[0].id;
+
+    const courtResult = await db.query(
+        `INSERT INTO "court" (name, address_id, photo_url) VALUES ($1, $2, $3) RETURNING id`,
+        [name, addressId, photo || null]
+    );
+    const courtId = courtResult.rows[0].id;
+
+    const scheduleResult = await db.query(
+        `INSERT INTO "court_schedule"
+            (court_id, organizer_id, event_date, start_time, end_time, price_per_head, max_players, slots_remaining, event_status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7, 1)
+         RETURNING id`,
+        [courtId, req.session.user.id, date, timeStart, timeEnd, priceNum, maxPlayersNum]
+    );
+
+    res.json({ scheduleId: scheduleResult.rows[0].id, message: "Court listed" });
+});
