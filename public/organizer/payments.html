@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Payments to Review — Hooper</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/organizer/payments.css" />
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <a href="/booking/booking.html" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back to Courts
+        </a>
+    </div>
+
+    <main class="payments-layout">
+        <h1>Payments to Review</h1>
+        <p class="subtitle">Confirm each GCash reference against the amount you actually received before approving.</p>
+
+        <div id="payments-status" class="status-text">Loading…</div>
+
+        <div class="table-wrap">
+            <table class="payments-table" id="payments-table" hidden>
+                <thead>
+                    <tr>
+                        <th>Player</th>
+                        <th>Court</th>
+                        <th>Date / Time</th>
+                        <th>Players</th>
+                        <th>Amount Due</th>
+                        <th>GCash Ref</th>
+                        <th>Submitted</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="payments-body"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <script src="/organizer/payments.js"></script>
+</body>
+
+</html>

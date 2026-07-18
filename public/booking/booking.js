@@ -24,6 +24,9 @@ async function loadCurrentUser() {
     document.querySelector('.dh-avatar').textContent = initials;
     document.querySelector('.dh-name').textContent = `${user.first_name} ${user.last_name}`;
     document.querySelector('.dh-role').textContent = `🏀 ${role}`;
+
+    const organizerTab = document.getElementById('nav-organizer-tab');
+    if (organizerTab && user.user_type === 1) organizerTab.style.display = '';
   } catch (err) {
     console.error('Failed to load current user:', err);
   }
@@ -246,10 +249,42 @@ function updateStepper(activeStep) {
 function backToDetails() { showView('view-details'); }
 
 /* ── Step 1 → Step 2: Payment ── */
-function proceedToPayment() {
+async function proceedToPayment() {
   if (booking.isFull) {
     finishBooking({ waitlist: true });
     return;
+  }
+
+  const confirmBtn = document.getElementById('btn-confirm');
+  const originalHtml = confirmBtn.innerHTML;
+  confirmBtn.disabled = true;
+  confirmBtn.innerHTML = 'Please wait…';
+
+  try {
+    const res = await fetch('/api/bookings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        court: booking.name,
+        date: booking.date,
+        time: booking.time,
+        price: booking.rate,
+        players: booking.players
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Could not start booking. Please try again.');
+
+    booking.id = data.bookingId;
+  } catch (err) {
+    console.error('Failed to create booking:', err);
+    alert(err.message || 'Could not start booking. Please try again.');
+    return;
+  } finally {
+    confirmBtn.disabled = false;
+    confirmBtn.innerHTML = originalHtml;
   }
 
   const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
@@ -272,15 +307,15 @@ function proceedToPayment() {
   showView('view-payment');
 }
 
-/* ── Step 2: Confirm Payment → shows the payment result in Step 3 ── */
-function confirmPayment() {
+/* ── Step 2: Confirm Payment → submits the reference for organizer verification ── */
+async function confirmPayment() {
   const refInput = document.getElementById('gcash-ref');
   const hint = document.getElementById('gcash-ref-hint');
   const agree = document.getElementById('agree-policy');
   const ref = refInput.value.trim();
 
-  if (ref.length < 6) {
-    hint.textContent = 'Please enter a valid GCash reference number.';
+  if (!/^\d{13}$/.test(ref)) {
+    hint.textContent = 'Reference number must be exactly 13 digits.';
     hint.classList.add('error');
     refInput.focus();
     return;
@@ -297,20 +332,40 @@ function confirmPayment() {
   const btn = document.getElementById('btn-pay-confirm');
   const originalText = btn.innerHTML;
   btn.disabled = true;
-  btn.innerHTML = 'Verifying…';
+  btn.innerHTML = 'Submitting…';
 
-  setTimeout(() => {
+  try {
+    const res = await fetch(`/api/bookings/${booking.id}/payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ reference: ref })
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      hint.textContent = data.message || 'Could not submit payment. Please try again.';
+      hint.classList.add('error');
+      return;
+    }
+
+    finishBooking({ waitlist: false, ref });
+  } catch (err) {
+    console.error('Failed to submit payment:', err);
+    hint.textContent = 'Network error — please try again.';
+    hint.classList.add('error');
+  } finally {
     btn.disabled = false;
     btn.innerHTML = originalText;
-    finishBooking({ waitlist: false, ref });
-  }, 1100);
+  }
 }
 
 /* ── Step 3: Display the payment result inside the same modal ── */
 function finishBooking({ waitlist, ref }) {
   const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
-  document.getElementById('success-title').textContent = waitlist ? 'Added to Waitlist' : 'Payment Successful';
+  document.getElementById('success-title').textContent = waitlist ? 'Added to Waitlist' : 'Payment Submitted — Awaiting Confirmation';
   document.getElementById('success-court').textContent = booking.name;
 
   document.getElementById('success-details').innerHTML = waitlist
@@ -320,18 +375,14 @@ function finishBooking({ waitlist, ref }) {
     : `<div class="modal-detail-item">${iconCalendar()}${booking.date}</div>
        <div class="modal-detail-item">${iconClock()}${booking.time}</div>
        <div class="modal-detail-item" style="grid-column:1/-1">${iconCheck()}Ref: ${ref}</div>
-       <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}₱${total} paid via GCash</div>`;
+       <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}₱${total} — we'll email you once it's confirmed</div>`;
 
   showView('view-success');
 
   document.body.style.overflow = 'hidden';
   document.getElementById('modal-backdrop').classList.add('open');
 
-  showToast(waitlist ? `Added to waitlist for ${booking.name}` : `Payment confirmed for ${booking.name}! 🎉`);
-
-  if (!waitlist) {
-    sendBookingEmail(ref);
-  }
+  showToast(waitlist ? `Added to waitlist for ${booking.name}` : `Payment submitted for ${booking.name} — awaiting confirmation`);
 }
 
 /* ── Toast ── */
@@ -341,31 +392,6 @@ function showToast(msg) {
   msgEl.textContent = msg;
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 3500);
-}
-
-/* ── Email confirmation (uses session cookie — no token needed) ── */
-async function sendBookingEmail(ref) {
-  const total = (booking.rate * booking.players).toFixed(2);
-
-  try {
-    const res = await fetch('/api/bookings/send-confirmation', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        court: booking.name,
-        date: booking.date,
-        time: booking.time,
-        price: `₱${total}`,
-        players: booking.players,
-        ref
-      })
-    });
-
-    if (!res.ok) throw new Error('Email request failed');
-  } catch (err) {
-    console.error('Failed to send confirmation email:', err);
-  }
 }
 
 /* ══════════════════════════════════════

@@ -25,4 +25,14 @@ function bookingConfirmationTemplate({ name, court, date, time, price, players }
     </div>`;
 }
 
-module.exports = { verificationEmailTemplate, bookingConfirmationTemplate };
+function paymentRejectedTemplate(name, court, reason) {
+  return `
+    <div style="font-family:sans-serif;max-width:480px;margin:auto">
+      <h2>Payment Not Verified</h2>
+      <p>Hi ${name}, we couldn't verify your payment for <strong>${court}</strong>.</p>
+      ${reason ? `<p style="color:#888">Reason: ${reason}</p>` : ''}
+      <p>Your reservation has not been confirmed. Please contact support or try booking again.</p>
+    </div>`;
+}
+
+module.exports = { verificationEmailTemplate, bookingConfirmationTemplate, paymentRejectedTemplate };
