@@ -25,6 +25,7 @@
 
         <!-- ↑ FIXED: was href="#" -->
         <a href="/organizer/payments.html" class="nav-link" id="nav-organizer-tab" style="display:none;">Payments to Approve</a>
+        <a href="/organizer/reports.html" class="nav-link" id="nav-reports-tab" style="display:none;">Reports</a>
       </nav>
       <!-- User dropdown -->
       <div class="user-menu-wrap" id="user-menu-wrap">
@@ -117,14 +118,25 @@
         <p class="hero-sub">Find available courts, check schedules, and reserve your slot in seconds.</p>
       </div>
       <div class="hero-stats">
-        <div class="stat-pill"><span class="stat-n" id="stat-courts">12</span><span class="stat-l">Courts</span></div>
-        <div class="stat-pill"><span class="stat-n">3</span><span class="stat-l">Cities</span></div>
-        <div class="stat-pill"><span class="stat-n" id="stat-slots">48</span><span class="stat-l">Open Slots</span></div>
+        <div class="stat-pill"><span class="stat-n" id="stat-courts">0</span><span class="stat-l">Courts</span></div>
+        <div class="stat-pill"><span class="stat-n" id="stat-slots">0</span><span class="stat-l">Open Slots</span></div>
       </div>
     </div>
+
+    <!-- Upcoming games preview — populated by loadCourts() in booking.js -->
+    <div class="hero-preview" id="hero-preview"></div>
+
     <div class="hero-arc" aria-hidden="true"></div>
     <div class="hero-dots" aria-hidden="true"></div>
   </section>
+
+  <!-- ── MVP Spotlight — populated by loadMvp() in booking.js ── -->
+  <div class="mvp-banner" id="mvp-banner" hidden>
+    <div class="mvp-inner">
+      <span class="mvp-trophy">🏆</span>
+      <p class="mvp-text" id="mvp-text"></p>
+    </div>
+  </div>
 
   <!-- ── Search Bar ── -->
   <div class="search-strip">

@@ -63,6 +63,36 @@ exports.listCourts = asyncHandler(async (req, res) => {
     res.json({ courts });
 });
 
+// ================= MVP SPOTLIGHT =================
+// The top of the leaderboard (most players brought) for the most recent past
+// game that has at least one confirmed booking.
+exports.getRecentMvp = asyncHandler(async (req, res) => {
+    const result = await db.query(`
+        SELECT c.name AS court_name,
+               to_char(cs.event_date, 'MM/DD/YYYY') AS date_display,
+               u.first_name, u.last_name, b.players
+        FROM "court_schedule" cs
+        JOIN "court" c ON c.id = cs.court_id
+        JOIN "booking" b ON b.court_schedule_id = cs.id AND b.status = 'confirmed'
+        JOIN "user" u ON u.id = b.user_id
+        WHERE cs.event_date <= CURRENT_DATE
+        ORDER BY cs.event_date DESC, cs.start_time DESC, b.players DESC
+        LIMIT 1
+    `);
+
+    const row = result.rows[0];
+    if (!row) return res.json({ mvp: null });
+
+    res.json({
+        mvp: {
+            name: `${row.first_name} ${row.last_name?.[0] || ''}.`,
+            players: row.players,
+            courtName: row.court_name,
+            dateDisplay: row.date_display,
+        },
+    });
+});
+
 // ================= CREATE COURT (organizer) =================
 exports.createCourt = asyncHandler(async (req, res) => {
     const {

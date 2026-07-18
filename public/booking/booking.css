@@ -174,6 +174,61 @@ body {
   margin-top: .1rem;
 }
 
+/* Upcoming games preview */
+.hero-preview {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: 1.5rem auto 0;
+}
+.hero-preview-label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: rgba(255,255,255,.65);
+  margin-bottom: .6rem;
+}
+.hero-preview-list {
+  display: flex;
+  gap: .75rem;
+  overflow-x: auto;
+  padding-bottom: .25rem;
+}
+.hero-preview-card {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .2rem;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 12px;
+  padding: .65rem 1rem;
+  min-width: 180px;
+  color: #fff;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  text-align: left;
+  transition: background .2s;
+}
+.hero-preview-card:hover { background: rgba(255,255,255,.2); }
+.hero-preview-card .hp-name {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.hero-preview-card .hp-meta {
+  font-size: .75rem;
+  color: rgba(255,255,255,.75);
+}
+.hero-preview-card .hp-slots {
+  font-size: .72rem;
+  color: var(--orange);
+  font-weight: 600;
+}
+
 /* Decorative */
 .hero-arc {
   position: absolute;
@@ -195,6 +250,30 @@ body {
   background-size: 26px 26px;
   pointer-events: none;
 }
+
+/* ── MVP Spotlight ── */
+.mvp-banner {
+  background: linear-gradient(135deg, #f97316, #fb923c);
+  color: #fff;
+  padding: .75rem 1.5rem;
+  box-shadow: 0 2px 12px rgba(249,115,22,.25);
+}
+.mvp-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.mvp-trophy {
+  font-size: 1.3rem;
+  flex-shrink: 0;
+}
+.mvp-text {
+  font-size: .9rem;
+  line-height: 1.4;
+}
+.mvp-text strong { font-weight: 700; }
 
 /* ── Search Strip ── */
 .search-strip {
