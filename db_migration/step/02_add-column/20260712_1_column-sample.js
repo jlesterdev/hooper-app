@@ -1,8 +1,8 @@
-// const db = require('../../../db/db');
+const db = require('../../../db/db');
 
-// module.exports = async function createRegionTable() {
-//     await db.query(`
-//         ALTER TABLE employees
-//         ADD COLUMN IF NOT EXISTS phone_number VARCHAR(20);
-//     `);
-// };
+module.exports = async function addMapLinkColumn() {
+    await db.query(`
+        ALTER TABLE court_schedule
+        ADD COLUMN IF NOT EXISTS map_link TEXT;
+    `);
+};

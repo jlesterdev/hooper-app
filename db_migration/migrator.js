@@ -32,20 +32,17 @@ async function runMigrations() {
 
     for (const file of files) {
         const relativePath = path.relative(STEPS_DIR, file).split(path.sep).join('/');
-        const dirPath = path.dirname(relativePath);   // e.g. "01_create-tables"
-        const name = path.basename(file, '.js');      // e.g. "20260710_1_create-address-region"
+        const dirPath = path.dirname(relativePath);
+        const name = path.basename(file, '.js');
         const key = `${dirPath}/${name}`;
 
-        const isFailed = statuses.get(key);
+        const isFailed = statuses.get(key); // undefined | true | false
 
-        if (isFailed === true) {
-            console.log(`Skipped (marked failed, needs manual reset): ${key}`);
-            continue;
-        }
         if (isFailed === false) {
-            continue; // already succeeded, skip silently
+            continue; // already succeeded, skip this one, keep going
         }
 
+        // isFailed is true (retry) or undefined (never run) -> execute
         try {
             const migrate = require(file);
             await migrate();
