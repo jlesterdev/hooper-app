@@ -1,0 +1,117 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+    background: #eef1fb;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+.top-bar {
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    padding: 1.25rem 1.5rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #dbe4ff;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.back-link:hover {
+    color: #fff;
+}
+
+.back-link svg {
+    width: 16px;
+    height: 16px;
+}
+
+.payments-layout {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    margin: 0 0 .25rem;
+}
+
+.subtitle {
+    color: #64748b;
+    margin: 0 0 1.25rem;
+}
+
+.status-text {
+    color: #64748b;
+    padding: 1rem 0;
+}
+
+.status-text.error {
+    color: #dc2626;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.payments-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+.payments-table th,
+.payments-table td {
+    padding: .75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #eef1fb;
+    white-space: nowrap;
+}
+
+.payments-table th {
+    color: #64748b;
+    font-weight: 600;
+    font-size: .8rem;
+    text-transform: uppercase;
+}
+
+.btn-verify,
+.btn-reject {
+    border: none;
+    border-radius: 6px;
+    padding: .4rem .8rem;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: .4rem;
+}
+
+.btn-verify {
+    background: #22c55e;
+    color: #fff;
+}
+
+.btn-reject {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.btn-verify:disabled,
+.btn-reject:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}

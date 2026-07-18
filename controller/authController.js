@@ -14,7 +14,7 @@ exports.login = asyncHandler(async (req, res) => {
     username = username.trim();
 
     const result = await db.query(
-        `SELECT user_name, password, verified FROM "user" WHERE user_name = $1`,
+        `SELECT id, user_name, password, verified, user_type FROM "user" WHERE user_name = $1`,
         [username]
     );
 
@@ -28,7 +28,7 @@ exports.login = asyncHandler(async (req, res) => {
         return res.status(403).json({ message: "Please verify your email before logging in" });
     }
 
-    req.session.user = { username: user.user_name };
+    req.session.user = { id: user.id, username: user.user_name, userType: user.user_type };
 
     res.json({ message: "Login successful", username: user.user_name });
 });
