@@ -13,7 +13,11 @@ function buildAddress(row) {
 }
 
 // ================= LIST COURTS =================
+// Public — anonymous visitors can browse the dashboard; "my booking" status
+// just stays null for them since there's no session user to match against.
 exports.listCourts = asyncHandler(async (req, res) => {
+    const userId = req.session?.user?.id || null;
+
     const result = await db.query(`
         SELECT
             cs.id AS schedule_id,
@@ -58,7 +62,7 @@ exports.listCourts = asyncHandler(async (req, res) => {
         ) mine ON true
         WHERE cs.event_status = 1
         ORDER BY cs.created_at DESC
-    `, [req.session.user.id]);
+    `, [userId]);
 
     const courts = result.rows.map(row => ({
         scheduleId: row.schedule_id,

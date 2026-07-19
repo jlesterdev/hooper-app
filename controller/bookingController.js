@@ -13,6 +13,38 @@ const REFERENCE_PATTERN = /^\d{13}$/;
 
 const ACTIVE_BOOKING_STATUSES = ['pending_payment', 'awaiting_verification', 'confirmed', 'waitlisted'];
 
+// ================= MY BOOKINGS (player profile) =================
+exports.getMyBookings = asyncHandler(async (req, res) => {
+    const result = await db.query(
+        `SELECT id, court_name, event_date, event_time, amount_due, status, created_at
+         FROM "booking"
+         WHERE user_id = $1 AND status <> 'rejected' AND status <> 'cancelled'
+         ORDER BY created_at DESC
+         LIMIT 10`,
+        [req.session.user.id]
+    );
+
+    const statsResult = await db.query(
+        `SELECT
+            count(*) FILTER (WHERE status = 'confirmed') AS games_played,
+            count(*) FILTER (WHERE status IN ('pending_payment', 'awaiting_verification', 'confirmed')) AS active_count,
+            count(*) FILTER (WHERE status = 'waitlisted') AS waitlisted_count
+         FROM "booking"
+         WHERE user_id = $1`,
+        [req.session.user.id]
+    );
+    const stats = statsResult.rows[0];
+
+    res.json({
+        bookings: result.rows,
+        stats: {
+            gamesPlayed: Number(stats.games_played),
+            active: Number(stats.active_count),
+            waitlisted: Number(stats.waitlisted_count),
+        },
+    });
+});
+
 // ================= CREATE BOOKING =================
 // Every booking is exactly one player (the logged-in account) — no group
 // bookings on someone else's behalf. Each player books their own slot.
