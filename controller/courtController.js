@@ -19,7 +19,11 @@ exports.listCourts = asyncHandler(async (req, res) => {
             cs.id AS schedule_id,
             c.name AS court_name,
             c.photo_url,
-            a.street_address, a.barangay_name, a.city_name, a.province_name, a.zip_code, a.country,
+            a.street_address,
+            COALESCE(br.brgy_name, a.barangay_code) AS barangay_name,
+            COALESCE(ci.city_name, a.city_code) AS city_name,
+            COALESCE(pr.province_name, a.province_code) AS province_name,
+            a.zip_code, a.country,
             to_char(cs.event_date, 'MM/DD/YYYY') AS date_display,
             to_char(cs.start_time, 'FMHH12:MI AM') || ' - ' || to_char(cs.end_time, 'FMHH12:MI AM') AS time_display,
             cs.price_per_head,
@@ -31,6 +35,9 @@ exports.listCourts = asyncHandler(async (req, res) => {
         FROM "court_schedule" cs
         JOIN "court" c ON c.id = cs.court_id
         JOIN "address" a ON a.id = c.address_id
+        LEFT JOIN "address_barangay" br ON br.brgy_code = a.barangay_code
+        LEFT JOIN "address_city" ci ON ci.city_code = a.city_code
+        LEFT JOIN "address_province" pr ON pr.province_code = a.province_code
         LEFT JOIN LATERAL (
             SELECT
                 array_agg(DISTINCT (u.first_name || ' ' || left(u.last_name, 1) || '.')) FILTER (WHERE b.status = 'confirmed') AS confirmed_names,
@@ -97,10 +104,10 @@ exports.getRecentMvp = asyncHandler(async (req, res) => {
 exports.createCourt = asyncHandler(async (req, res) => {
     const {
         name, street,
-        regionCode, regionName,
-        provinceCode, provinceName,
-        cityCode, cityName,
-        barangayCode, barangayName,
+        regionCode,
+        provinceCode,
+        cityCode,
+        barangayCode,
         zip, country,
         date, timeStart, timeEnd,
         price, maxPlayers, photo,
@@ -109,8 +116,8 @@ exports.createCourt = asyncHandler(async (req, res) => {
     const priceNum = Number(price);
     const maxPlayersNum = parseInt(maxPlayers, 10);
 
-    if (!name || !street || !regionCode || !regionName || !cityCode || !cityName ||
-        !barangayCode || !barangayName || !date || !timeStart || !timeEnd ||
+    if (!name || !street || !regionCode || !cityCode || !barangayCode ||
+        !date || !timeStart || !timeEnd ||
         !Number.isFinite(priceNum) || !Number.isInteger(maxPlayersNum)) {
         return res.status(400).json({ message: "Please fill in every field, including the full address." });
     }
@@ -123,13 +130,11 @@ exports.createCourt = asyncHandler(async (req, res) => {
 
     const addressResult = await db.query(
         `INSERT INTO "address"
-            (street_address, region_code, province_code, city_code, barangay_code,
-             region_name, province_name, city_name, barangay_name, zip_code, country)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+            (street_address, region_code, province_code, city_code, barangay_code, zip_code, country)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING id`,
         [
             street, regionCode, provinceCode || null, cityCode, barangayCode,
-            regionName, provinceName || null, cityName, barangayName,
             zip || null, country || "Philippines",
         ]
     );
