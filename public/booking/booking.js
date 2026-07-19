@@ -61,6 +61,15 @@ document.addEventListener('keydown', function (e) {
   }
 });
 
+// Toast
+function showMessage(type, text) {
+  const toast = document.getElementById("toast");
+  if (!toast) return;
+  toast.className = `toast ${type} show`;
+  toast.innerText = text;
+  setTimeout(() => { toast.className = "toast"; }, 2500);
+}
+
 /* ── Logout ── */
 function confirmLogout() {
   document.getElementById('user-menu-wrap').classList.remove('open');
@@ -635,8 +644,12 @@ function formatTime12h(timeStr) {
   return `${h}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-function handleAddCourtSubmit(e) {
+async function handleAddCourtSubmit(e) {
   e.preventDefault();
+
+  const formHint = document.getElementById('ac-form-hint');
+  formHint.textContent = '';
+  formHint.classList.remove('error');
 
   const name = document.getElementById('ac-name').value.trim();
   const street = document.getElementById('ac-street').value.trim();
@@ -651,12 +664,9 @@ function handleAddCourtSubmit(e) {
   const cityCode = citySelect.value;
   const barangayCode = barangaySelect.value;
 
-  const provinceName = getSelectedText(provinceSelect);
-  const cityName = getSelectedText(citySelect);
-  const barangayName = getSelectedText(barangaySelect);
-
   const zip = document.getElementById('ac-zip').value.trim();
   const country = document.getElementById('ac-country').value.trim();
+  const mapLink = document.getElementById('ac-map-link').value.trim();
 
   const date = document.getElementById('ac-date').value;
   const timeStart = document.getElementById('ac-time-start').value;
@@ -664,10 +674,8 @@ function handleAddCourtSubmit(e) {
   const price = parseFloat(document.getElementById('ac-price').value);
   const maxPlayers = parseInt(document.getElementById('ac-max-players').value, 10);
 
-  const formHint = document.getElementById('ac-form-hint');
-
-  if (!name || !street || !regionCode || !provinceCode || !cityCode || !barangayCode ||
-    !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
+  if (!name || !street || !regionCode || !cityCode || !barangayCode ||
+      !date || !timeStart || !timeEnd || isNaN(price) || isNaN(maxPlayers)) {
     formHint.textContent = 'Please fill in every field, including the full address, before listing your court.';
     formHint.classList.add('error');
     return;
@@ -683,43 +691,58 @@ function handleAddCourtSubmit(e) {
     return;
   }
 
-  formHint.textContent = '';
-  formHint.classList.remove('error');
+  const photo = newCourtPhotoDataUrl ||
+    FALLBACK_COURT_PHOTOS[Math.floor(Math.random() * FALLBACK_COURT_PHOTOS.length)];
 
-  const provincePart = /N\/A/i.test(provinceName) ? null : provinceName;
-  const address = [
-    street,
-    `Brgy. ${barangayName}`,
-    cityName,
-    provincePart,
-    zip,
-    country
-  ].filter(Boolean).join(', ');
+  const courtData = {
+    name,
+    photo,
+    address: { street, regionCode, provinceCode, cityCode, barangayCode, zip, country, mapLink },
+    schedule: { date, timeStart, timeEnd, price, maxPlayers }
+  };
 
   const submitBtn = document.getElementById('btn-add-court-submit');
   const originalHtml = submitBtn.innerHTML;
   submitBtn.disabled = true;
-  submitBtn.innerHTML = 'Listing…';
+  submitBtn.innerHTML = 'Loading…';
 
-  const photo = newCourtPhotoDataUrl ||
-    FALLBACK_COURT_PHOTOS[Math.floor(Math.random() * FALLBACK_COURT_PHOTOS.length)];
-
-  setTimeout(() => {
-    addCourtCard({
-      name,
-      address,
-      dateDisplay: formatDatePH(date),
-      timeDisplay: `${formatTime12h(timeStart)} – ${formatTime12h(timeEnd)}`,
-      price,
-      maxPlayers,
-      photo
+  try {
+    const res = await fetch("/api/court/schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(courtData)
     });
 
+    const data = await res.json();
+
+    if (res.ok) {
+      showMessage("success", "✅ Court has been scheduled!");
+      e.target.reset();
+      closeAddCourtModal();
+
+      addCourtCard({
+        name,
+        address: [street, `Brgy. ${getSelectedText(barangaySelect)}`, getSelectedText(citySelect),
+                  /N\/A/i.test(getSelectedText(provinceSelect)) ? null : getSelectedText(provinceSelect),
+                  zip, country].filter(Boolean).join(', '),
+        dateDisplay: formatDatePH(date),
+        timeDisplay: `${formatTime12h(timeStart)} – ${formatTime12h(timeEnd)}`,
+        price,
+        maxPlayers,
+        photo: (data.court && data.court.photoUrl) || photo
+      });
+    } else {
+      formHint.textContent = data.message || "Unable to save court.";
+      formHint.classList.add('error');
+    }
+  } catch (err) {
+    console.error(err);
+    showMessage("error", "❌ Server error. Try again.");
+  } finally {
     submitBtn.disabled = false;
     submitBtn.innerHTML = originalHtml;
-    closeAddCourtModal();
-    showToast(`${name} was added to the listings! 🏀`);
-  }, 700);
+  }
 }
 
 function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlayers, photo }) {

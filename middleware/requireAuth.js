@@ -5,5 +5,6 @@ module.exports = function requireAuth(req, res, next) {
         }
         return res.redirect("/login/login.html");
     }
+    req.user = { user: req.session.user };
     next();
 };

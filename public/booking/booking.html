@@ -172,7 +172,7 @@
           <line x1="12" y1="5" x2="12" y2="19" />
           <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
-        Add Court
+        New Court
       </button>
     </div>
 
@@ -574,7 +574,7 @@
   </main>
 
   <!-- ── Add Court Modal ── -->
-  <div class="modal-backdrop" id="add-court-backdrop" onclick="closeAddCourtModal()">
+  <div class="modal-backdrop" id="add-court-backdrop">
     <div class="modal add-court-modal" onclick="event.stopPropagation()" role="dialog" aria-modal="true"
       aria-labelledby="add-court-title">
       <button class="modal-close" onclick="closeAddCourtModal()" aria-label="Close">
@@ -665,6 +665,11 @@
             </div>
           </div>
 
+          <div class="modal-field">
+            <label for="ac-map-link">Map Link</label>
+            <input type="text" id="ac-map-link" required />
+          </div>
+
           <div class="field-row">
             <div class="modal-field">
               <label for="ac-date">Date Schedule</label>
@@ -696,11 +701,11 @@
           <div class="modal-actions">
             <button type="button" class="btn-cancel" onclick="closeAddCourtModal()">Cancel</button>
             <button type="submit" class="btn-confirm" id="btn-add-court-submit">
-              List Court
               <svg viewBox="0 0 24 24">
                 <line x1="12" y1="5" x2="12" y2="19" />
                 <line x1="5" y1="12" x2="19" y2="12" />
               </svg>
+              Add Court
             </button>
           </div>
         </form>
@@ -855,14 +860,8 @@
     </div>
   </div>
 
-  <!-- ── Success Toast ── -->
-  <div class="toast" id="toast">
-    <svg viewBox="0 0 24 24">
-      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-      <polyline points="22 4 12 14.01 9 11.01" />
-    </svg>
-    <span id="toast-msg">Booking confirmed!</span>
-  </div>
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
 
   <script src="/booking/booking.js"></script>
 </body>
