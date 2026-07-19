@@ -83,8 +83,8 @@ exports.getGamesReport = asyncHandler(async (req, res) => {
                 COALESCE(SUM(b.amount_due) FILTER (WHERE b.status = 'confirmed'), 0) AS revenue_confirmed,
                 COALESCE(SUM(b.amount_due) FILTER (WHERE b.status IN ('pending_payment', 'awaiting_verification')), 0) AS revenue_pending,
                 json_agg(
-                    json_build_object('name', u.first_name || ' ' || left(u.last_name, 1) || '.', 'players', b.players)
-                    ORDER BY b.players DESC
+                    json_build_object('name', u.first_name || ' ' || left(u.last_name, 1) || '.')
+                    ORDER BY b.created_at ASC
                 ) FILTER (WHERE b.status = 'confirmed') AS leaderboard
             FROM "booking" b
             JOIN "user" u ON u.id = b.user_id

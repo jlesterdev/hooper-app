@@ -542,6 +542,8 @@ body {
 .full-badge      { background: rgba(239,68,68,.9); color: #fff; }
 .warning-badge   { background: rgba(249,115,22,.88); color: #fff; }
 .new-badge       { background: rgba(58,99,200,.9); color: #fff; }
+.mine-badge      { left: auto; right: 12px; background: rgba(58,99,200,.9); color: #fff; }
+.mine-badge.waitlist { background: rgba(107,114,128,.9); color: #fff; }
 
 .pulse-dot {
   width: 6px; height: 6px;
@@ -745,6 +747,14 @@ body {
   box-shadow: 0 4px 14px rgba(75,85,99,.25);
 }
 .btn-waitlist:hover { box-shadow: 0 6px 18px rgba(75,85,99,.35); }
+
+.btn-book.btn-disabled {
+  background: #e5e7eb;
+  color: #9ca3af;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.btn-book.btn-disabled:hover { transform: none; box-shadow: none; }
 
 .btn-book.urgent {
   background: linear-gradient(135deg, var(--orange), #ea580c);

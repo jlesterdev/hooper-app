@@ -24,14 +24,20 @@ exports.register = async function register(body) {
         throw new Error("Password must be at least 8 characters");
     }
 
+    // Normalize so "Name@Gmail.com" and "name@gmail.com" are treated as the same account
+    const normalizedEmail = email.trim().toLowerCase();
+
     // ── Check for existing username or email ──
     const existing = await db.query(
-        `SELECT id FROM "user" WHERE user_name = $1 OR email = $2`,
-        [username, email]
+        `SELECT id, user_name, email FROM "user" WHERE user_name = $1 OR lower(email) = $2`,
+        [username, normalizedEmail]
     );
 
-    if (existing.rows.length > 0) {
-        throw new Error("Username or email is already taken");
+    if (existing.rows.some(row => row.user_name === username)) {
+        throw new Error("Username is already taken");
+    }
+    if (existing.rows.some(row => row.email.toLowerCase() === normalizedEmail)) {
+        throw new Error("An account with this email already exists");
     }
 
     // ── Hash password ──
@@ -52,7 +58,7 @@ exports.register = async function register(body) {
          RETURNING id, user_name, email`,
         [
             firstName, middleName || null, lastName, birthdate, gender,
-            email, mobile, username, hashedPassword, userType,
+            normalizedEmail, mobile, username, hashedPassword, userType,
             verifyToken, verifyExpires
         ]
     );

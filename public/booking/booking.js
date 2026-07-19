@@ -142,7 +142,7 @@ function filterCourts() {
    Steps live as .view elements inside
    #booking-modal: view-details → view-payment → view-success
 ══════════════════════════════════════ */
-let booking = { scheduleId: null, name: '', date: '', time: '', rateText: '', rate: 0, isFull: false, players: 1 };
+let booking = { scheduleId: null, name: '', date: '', time: '', rateText: '', rate: 0, isFull: false };
 
 function iconCalendar() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
@@ -180,7 +180,7 @@ function openModal(schedule) {
   const { scheduleId, name, dateDisplay: date, timeDisplay: time, price, status } = schedule;
   const isFull = status === 'full';
   const rate = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-  booking = { scheduleId, name, date, time, rateText: rate, rate: price, isFull, players: 1 };
+  booking = { scheduleId, name, date, time, rateText: rate, rate: price, isFull };
 
   document.getElementById('modal-title').textContent = name;
   document.getElementById('modal-pre').textContent = isFull ? 'Join Waitlist' : 'Confirm Reservation';
@@ -190,7 +190,6 @@ function openModal(schedule) {
     <div class="modal-detail-item">${iconClock()}${time}</div>
     <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}${rate} per head</div>`;
 
-  document.getElementById('modal-players').value = 1;
   document.getElementById('modal-note').value = '';
   updateTotal();
 
@@ -218,20 +217,10 @@ function closeModal() {
   setTimeout(() => showView('view-details'), 250);
 }
 
-function adjustPlayers(delta) {
-  const input = document.getElementById('modal-players');
-  const next = Math.max(1, Math.min(25, parseInt(input.value) + delta));
-  input.value = next;
-  booking.players = next;
-  updateTotal();
-}
-
 function updateTotal() {
-  const players = parseInt(document.getElementById('modal-players').value) || 1;
-  booking.players = players;
-  const total = (booking.rate * players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
   document.getElementById('modal-total').innerHTML =
-    `<span>Total (${players} player${players !== 1 ? 's' : ''})</span>
+    `<span>Total Due</span>
      <span class="total-amount">₱${total}</span>`;
 }
 
@@ -270,28 +259,23 @@ function backToDetails() { showView('view-details'); }
 
 /* ── Step 1 → Step 2: Payment ── */
 async function proceedToPayment() {
-  if (booking.isFull) {
-    finishBooking({ waitlist: true });
-    return;
-  }
-
   const confirmBtn = document.getElementById('btn-confirm');
   const originalHtml = confirmBtn.innerHTML;
   confirmBtn.disabled = true;
   confirmBtn.innerHTML = 'Please wait…';
 
+  let data;
   try {
     const res = await fetch('/api/bookings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        courtScheduleId: booking.scheduleId,
-        players: booking.players
+        courtScheduleId: booking.scheduleId
       })
     });
 
-    const data = await res.json().catch(() => ({}));
+    data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'Could not start booking. Please try again.');
 
     booking.id = data.bookingId;
@@ -304,7 +288,16 @@ async function proceedToPayment() {
     confirmBtn.innerHTML = originalHtml;
   }
 
-  const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  loadCourts(); // refresh so the card now shows as booked/waitlisted for this player
+
+  // The server has the final say on whether this is a real booking or a
+  // waitlist spot (slots can fill up between page load and clicking Book).
+  if (data.waitlisted) {
+    finishBooking({ waitlist: true });
+    return;
+  }
+
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
   document.getElementById('pay-court-name').textContent = booking.name;
   document.getElementById('pay-total').innerHTML =
@@ -380,7 +373,7 @@ async function confirmPayment() {
 
 /* ── Step 3: Display the payment result inside the same modal ── */
 function finishBooking({ waitlist, ref }) {
-  const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
   document.getElementById('success-title').textContent = waitlist ? 'Added to Waitlist' : 'Payment Submitted — Awaiting Confirmation';
   document.getElementById('success-court').textContent = booking.name;
@@ -760,12 +753,14 @@ const LOW_SLOTS_THRESHOLD = 3;
 
 function renderCourtCard(schedule) {
   const { scheduleId, name, address, photo, dateDisplay, timeDisplay, price, maxPlayers,
-    slotsRemaining, status, confirmedPlayers, confirmedCount, pendingCount } = schedule;
+    slotsRemaining, status, confirmedPlayers, confirmedCount, pendingCount, waitlistCount, myBookingStatus } = schedule;
 
   const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
   const isFull = status === 'full';
   const isLow = !isFull && slotsRemaining <= LOW_SLOTS_THRESHOLD;
   const dashOffset = RING_CIRCUMFERENCE * (slotsRemaining / maxPlayers);
+  const isWaitlisted = myBookingStatus === 'waitlisted';
+  const alreadyMine = !!myBookingStatus;
 
   const ringColor = isFull ? '#ef4444' : isLow ? '#f97316' : '#22c55e';
   const ringTrack = isFull ? '#fee2e2' : isLow ? '#fff7ed' : '#e8f0fe';
@@ -777,20 +772,29 @@ function renderCourtCard(schedule) {
       ? `<span class="img-badge warning-badge"><span class="pulse-dot orange"></span> ${slotsRemaining} Left</span>`
       : `<span class="img-badge available-badge"><span class="pulse-dot"></span> Open</span>`;
 
+  const mineBadge = isWaitlisted
+    ? `<span class="img-badge mine-badge waitlist">On Waitlist</span>`
+    : alreadyMine
+      ? `<span class="img-badge mine-badge">Already Booked</span>`
+      : '';
+
   const slotsText = isFull
     ? `<div class="slots-text full-text">${iconAlertCircle()}No Remaining Slots</div>`
     : isLow
       ? `<div class="slots-text warning-text">${iconTriangleAlert()}Only ${slotsRemaining} Slot${slotsRemaining !== 1 ? 's' : ''} Left!</div>`
       : `<div class="slots-text available-text">${iconCheck()}${slotsRemaining} Remaining Slots</div>`;
 
-  const bookBtn = isFull
-    ? `<button class="btn-book btn-waitlist" data-action="book">Join Waitlist ${iconArrowUp()}</button>`
-    : `<button class="btn-book${isLow ? ' urgent' : ''}" data-action="book">Book Now ${iconChevronRightSmall()}</button>`;
+  const bookBtn = alreadyMine
+    ? `<button class="btn-book btn-disabled" disabled>${isWaitlisted ? 'On Waitlist' : 'Already Booked'}</button>`
+    : isFull
+      ? `<button class="btn-book btn-waitlist" data-action="book">Join Waitlist ${iconArrowUp()}</button>`
+      : `<button class="btn-book${isLow ? ' urgent' : ''}" data-action="book">Book Now ${iconChevronRightSmall()}</button>`;
 
   const playersLine = confirmedCount > 0
     ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
     : 'No players confirmed yet';
   const pendingNote = pendingCount > 0 ? ` · ${pendingCount} awaiting confirmation` : '';
+  const waitlistNote = waitlistCount > 0 ? ` · ${waitlistCount} on waitlist` : '';
 
   const card = document.createElement('article');
   card.className = `court-card${isFull ? ' full' : ''}`;
@@ -802,6 +806,7 @@ function renderCourtCard(schedule) {
     <div class="card-img-wrap">
       <img src="${photo}" alt="${escapeHtml(name)} court" class="card-img" loading="lazy" />
       ${badge}
+      ${mineBadge}
       <div class="img-overlay${isFull ? ' full-overlay' : ''}"></div>
     </div>
 
@@ -857,7 +862,7 @@ function renderCourtCard(schedule) {
         </div>
       </div>
 
-      <div class="players-joined">${playersLine}${pendingNote}</div>
+      <div class="players-joined">${playersLine}${pendingNote}${waitlistNote}</div>
 
       <div class="card-footer">
         ${slotsText}
@@ -866,7 +871,8 @@ function renderCourtCard(schedule) {
     </div>
   `;
 
-  card.querySelector('[data-action="book"]').addEventListener('click', () => openModal(schedule));
+  const bookBtnEl = card.querySelector('[data-action="book"]');
+  if (bookBtnEl) bookBtnEl.addEventListener('click', () => openModal(schedule));
 
   return card;
 }
@@ -918,8 +924,8 @@ async function loadMvp() {
     if (!mvp) return;
 
     document.getElementById('mvp-text').innerHTML =
-      `<strong>${escapeHtml(mvp.name)}</strong> pulled up with a squad of <strong>${mvp.players}</strong> at ` +
-      `${escapeHtml(mvp.courtName)} on ${escapeHtml(mvp.dateDisplay)} — biggest crew of the game! 🔥`;
+      `<strong>${escapeHtml(mvp.name)}</strong> is the most active player right now — ` +
+      `<strong>${mvp.gamesCount}</strong> confirmed game${mvp.gamesCount !== 1 ? 's' : ''} played! 🔥`;
     banner.hidden = false;
   } catch (err) {
     console.error('Failed to load MVP spotlight:', err);

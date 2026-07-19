@@ -31,7 +31,9 @@ exports.listCourts = asyncHandler(async (req, res) => {
             cs.slots_remaining,
             COALESCE(pl.confirmed_names, ARRAY[]::text[]) AS confirmed_players,
             COALESCE(pl.confirmed_count, 0)::int AS confirmed_count,
-            COALESCE(pl.pending_count, 0)::int AS pending_count
+            COALESCE(pl.pending_count, 0)::int AS pending_count,
+            COALESCE(pl.waitlist_count, 0)::int AS waitlist_count,
+            mine.status AS my_booking_status
         FROM "court_schedule" cs
         JOIN "court" c ON c.id = cs.court_id
         JOIN "address" a ON a.id = c.address_id
@@ -42,14 +44,21 @@ exports.listCourts = asyncHandler(async (req, res) => {
             SELECT
                 array_agg(DISTINCT (u.first_name || ' ' || left(u.last_name, 1) || '.')) FILTER (WHERE b.status = 'confirmed') AS confirmed_names,
                 count(*) FILTER (WHERE b.status = 'confirmed') AS confirmed_count,
-                count(*) FILTER (WHERE b.status = 'awaiting_verification') AS pending_count
+                count(*) FILTER (WHERE b.status = 'awaiting_verification') AS pending_count,
+                count(*) FILTER (WHERE b.status = 'waitlisted') AS waitlist_count
             FROM "booking" b
             JOIN "user" u ON u.id = b.user_id
             WHERE b.court_schedule_id = cs.id
         ) pl ON true
+        LEFT JOIN LATERAL (
+            SELECT status FROM "booking"
+            WHERE court_schedule_id = cs.id AND user_id = $1
+              AND status IN ('pending_payment', 'awaiting_verification', 'confirmed', 'waitlisted')
+            LIMIT 1
+        ) mine ON true
         WHERE cs.event_status = 1
         ORDER BY cs.created_at DESC
-    `);
+    `, [req.session.user.id]);
 
     const courts = result.rows.map(row => ({
         scheduleId: row.schedule_id,
@@ -65,25 +74,25 @@ exports.listCourts = asyncHandler(async (req, res) => {
         confirmedPlayers: row.confirmed_players,
         confirmedCount: row.confirmed_count,
         pendingCount: row.pending_count,
+        waitlistCount: row.waitlist_count,
+        myBookingStatus: row.my_booking_status,
     }));
 
     res.json({ courts });
 });
 
 // ================= MVP SPOTLIGHT =================
-// The top of the leaderboard (most players brought) for the most recent past
-// game that has at least one confirmed booking.
+// Every booking is now exactly one player, so "biggest squad brought" no
+// longer means anything — instead, the MVP is the most active player:
+// whoever has the most confirmed bookings (games played) overall.
 exports.getRecentMvp = asyncHandler(async (req, res) => {
     const result = await db.query(`
-        SELECT c.name AS court_name,
-               to_char(cs.event_date, 'MM/DD/YYYY') AS date_display,
-               u.first_name, u.last_name, b.players
-        FROM "court_schedule" cs
-        JOIN "court" c ON c.id = cs.court_id
-        JOIN "booking" b ON b.court_schedule_id = cs.id AND b.status = 'confirmed'
+        SELECT u.first_name, u.last_name, count(*) AS games_count
+        FROM "booking" b
         JOIN "user" u ON u.id = b.user_id
-        WHERE cs.event_date <= CURRENT_DATE
-        ORDER BY cs.event_date DESC, cs.start_time DESC, b.players DESC
+        WHERE b.status = 'confirmed'
+        GROUP BY u.id, u.first_name, u.last_name
+        ORDER BY games_count DESC
         LIMIT 1
     `);
 
@@ -93,9 +102,7 @@ exports.getRecentMvp = asyncHandler(async (req, res) => {
     res.json({
         mvp: {
             name: `${row.first_name} ${row.last_name?.[0] || ''}.`,
-            players: row.players,
-            courtName: row.court_name,
-            dateDisplay: row.date_display,
+            gamesCount: Number(row.games_count),
         },
     });
 });
