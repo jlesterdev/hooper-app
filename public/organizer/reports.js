@@ -96,7 +96,7 @@ async function loadReceivable() {
 function renderLeaderboard(leaderboard) {
     if (!leaderboard.length) return '<p class="subtitle">No confirmed players yet.</p>';
     return `<ul class="leaderboard-list">${leaderboard.map((p, i) =>
-        `<li><span><span class="rank">${i + 1}.</span>${escapeHtml(p.name)}</span><span>${p.players} player${p.players !== 1 ? 's' : ''}</span></li>`
+        `<li><span><span class="rank">${i + 1}.</span>${escapeHtml(p.name)}</span></li>`
     ).join('')}</ul>`;
 }
 
