@@ -42,7 +42,7 @@ app.use(express.static("public"));
 app.use("/api/auth", authRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/profile", profileRoutes);
-app.use("/api/court", courtScheduleRoute);
+app.use("/api/courts", courtScheduleRoute);
 app.use("/api/reports", reportRoutes);
 
 app.get("/", (req, res) => {

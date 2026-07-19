@@ -567,11 +567,6 @@ function clearZip() {
   if (zipHint) { zipHint.textContent = ''; zipHint.classList.remove('error'); }
 }
 
-function getSelectedText(select) {
-  const opt = select.options[select.selectedIndex];
-  return opt ? opt.textContent : '';
-}
-
 /* ══════════════════════════════════════
    ADD COURT — listing modal
 ══════════════════════════════════════ */
@@ -743,7 +738,7 @@ async function handleAddCourtSubmit(e) {
   submitBtn.innerHTML = 'Loading…';
 
   try {
-    const res = await fetch("/api/court/schedule", {
+    const res = await fetch("/api/courts/schedule", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -756,18 +751,7 @@ async function handleAddCourtSubmit(e) {
       showMessage("success", "✅ Court has been scheduled!");
       e.target.reset();
       closeAddCourtModal();
-
-      addCourtCard({
-        name,
-        address: [street, `Brgy. ${getSelectedText(barangaySelect)}`, getSelectedText(citySelect),
-                  /N\/A/i.test(getSelectedText(provinceSelect)) ? null : getSelectedText(provinceSelect),
-                  zip, country].filter(Boolean).join(', '),
-        dateDisplay: formatDatePH(date),
-        timeDisplay: `${formatTime12h(timeStart)} – ${formatTime12h(timeEnd)}`,
-        price,
-        maxPlayers,
-        photo: (data.court && data.court.photoUrl) || photo
-      });
+      loadCourts();
     } else {
       formHint.textContent = data.message || "Unable to save court.";
       formHint.classList.add('error');
@@ -781,8 +765,12 @@ async function handleAddCourtSubmit(e) {
   }
 }
 
-function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlayers, photo }) {
-  const list = document.getElementById('court-list');
+function renderCourtCard(schedule) {
+  const {
+    name, address, dateDisplay, timeDisplay, price, maxPlayers, photo,
+    status, slotsRemaining, myBookingStatus,
+    confirmedCount, confirmedPlayers, pendingCount, waitlistCount,
+  } = schedule;
 
   const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
   const isFull = status === 'full';
@@ -905,6 +893,9 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
 
   return card;
 }
+
+const LOW_SLOTS_THRESHOLD = 3;
+const RING_CIRCUMFERENCE = 2 * Math.PI * 14;
 
 function renderHeroPreview(courts) {
   const container = document.getElementById('hero-preview');
