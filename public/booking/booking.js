@@ -27,6 +27,12 @@ async function loadCurrentUser() {
 
     const organizerTab = document.getElementById('nav-organizer-tab');
     if (organizerTab && user.user_type === 1) organizerTab.style.display = '';
+
+    const reportsTab = document.getElementById('nav-reports-tab');
+    if (reportsTab && user.user_type === 1) reportsTab.style.display = '';
+
+    const addCourtBtn = document.getElementById('btn-add-court');
+    if (addCourtBtn && user.user_type === 1) addCourtBtn.style.display = '';
   } catch (err) {
     console.error('Failed to load current user:', err);
   }
@@ -112,6 +118,7 @@ function filterCourts() {
   const activeChip = document.querySelector('.chip.active');
   const chipText = activeChip ? activeChip.textContent.toLowerCase() : 'all courts';
   const locVal = document.getElementById('search-loc').value.toLowerCase().trim();
+  const dateVal = document.getElementById('search-date').value; // '' or 'YYYY-MM-DD'
 
   const cards = document.querySelectorAll('.court-card');
   let visible = 0;
@@ -129,6 +136,8 @@ function filterCourts() {
       if (!addr.includes(locVal) && !name.includes(locVal)) show = false;
     }
 
+    if (dateVal && card.dataset.eventDateIso !== dateVal) show = false;
+
     card.style.display = show ? '' : 'none';
     if (show) visible++;
   });
@@ -142,7 +151,7 @@ function filterCourts() {
    Steps live as .view elements inside
    #booking-modal: view-details → view-payment → view-success
 ══════════════════════════════════════ */
-let booking = { name: '', date: '', time: '', rateText: '', rate: 0, isFull: false, players: 1 };
+let booking = { scheduleId: null, name: '', date: '', time: '', rateText: '', rate: 0, isFull: false };
 
 function iconCalendar() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`;
@@ -165,11 +174,22 @@ function iconCheckSmall() {
 function iconArrowUp() {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M18 15l-6-6-6 6"/></svg>`;
 }
+function iconAlertCircle() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+}
+function iconTriangleAlert() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`;
+}
+function iconChevronRightSmall() {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
+}
 
 /* ── Open modal (Step 1: Details) ── */
-function openModal(name, date, time, rate, isFull = false) {
-  const rateNum = parseFloat(rate.replace(/[^0-9.]/g, ''));
-  booking = { name, date, time, rateText: rate, rate: rateNum, isFull, players: 1 };
+function openModal(schedule) {
+  const { scheduleId, name, dateDisplay: date, timeDisplay: time, price, status } = schedule;
+  const isFull = status === 'full';
+  const rate = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  booking = { scheduleId, name, date, time, rateText: rate, rate: price, isFull };
 
   document.getElementById('modal-title').textContent = name;
   document.getElementById('modal-pre').textContent = isFull ? 'Join Waitlist' : 'Confirm Reservation';
@@ -179,7 +199,6 @@ function openModal(name, date, time, rate, isFull = false) {
     <div class="modal-detail-item">${iconClock()}${time}</div>
     <div class="modal-detail-item" style="grid-column:1/-1">${iconPeso()}${rate} per head</div>`;
 
-  document.getElementById('modal-players').value = 1;
   document.getElementById('modal-note').value = '';
   updateTotal();
 
@@ -207,20 +226,10 @@ function closeModal() {
   setTimeout(() => showView('view-details'), 250);
 }
 
-function adjustPlayers(delta) {
-  const input = document.getElementById('modal-players');
-  const next = Math.max(1, Math.min(25, parseInt(input.value) + delta));
-  input.value = next;
-  booking.players = next;
-  updateTotal();
-}
-
 function updateTotal() {
-  const players = parseInt(document.getElementById('modal-players').value) || 1;
-  booking.players = players;
-  const total = (booking.rate * players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
   document.getElementById('modal-total').innerHTML =
-    `<span>Total (${players} player${players !== 1 ? 's' : ''})</span>
+    `<span>Total Due</span>
      <span class="total-amount">₱${total}</span>`;
 }
 
@@ -259,31 +268,23 @@ function backToDetails() { showView('view-details'); }
 
 /* ── Step 1 → Step 2: Payment ── */
 async function proceedToPayment() {
-  if (booking.isFull) {
-    finishBooking({ waitlist: true });
-    return;
-  }
-
   const confirmBtn = document.getElementById('btn-confirm');
   const originalHtml = confirmBtn.innerHTML;
   confirmBtn.disabled = true;
   confirmBtn.innerHTML = 'Please wait…';
 
+  let data;
   try {
     const res = await fetch('/api/bookings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        court: booking.name,
-        date: booking.date,
-        time: booking.time,
-        price: booking.rate,
-        players: booking.players
+        courtScheduleId: booking.scheduleId
       })
     });
 
-    const data = await res.json().catch(() => ({}));
+    data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.message || 'Could not start booking. Please try again.');
 
     booking.id = data.bookingId;
@@ -296,7 +297,16 @@ async function proceedToPayment() {
     confirmBtn.innerHTML = originalHtml;
   }
 
-  const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  loadCourts(); // refresh so the card now shows as booked/waitlisted for this player
+
+  // The server has the final say on whether this is a real booking or a
+  // waitlist spot (slots can fill up between page load and clicking Book).
+  if (data.waitlisted) {
+    finishBooking({ waitlist: true });
+    return;
+  }
+
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
   document.getElementById('pay-court-name').textContent = booking.name;
   document.getElementById('pay-total').innerHTML =
@@ -372,7 +382,7 @@ async function confirmPayment() {
 
 /* ── Step 3: Display the payment result inside the same modal ── */
 function finishBooking({ waitlist, ref }) {
-  const total = (booking.rate * booking.players).toLocaleString('en-PH', { minimumFractionDigits: 2 });
+  const total = booking.rate.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
   document.getElementById('success-title').textContent = waitlist ? 'Added to Waitlist' : 'Payment Submitted — Awaiting Confirmation';
   document.getElementById('success-court').textContent = booking.name;
@@ -644,6 +654,11 @@ function formatTime12h(timeStr) {
   return `${h}:${String(m).padStart(2, '0')} ${period}`;
 }
 
+function mmddyyyyToIso(dateDisplay) {
+  const [mm, dd, yyyy] = dateDisplay.split('/');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
 async function handleAddCourtSubmit(e) {
   e.preventDefault();
 
@@ -749,22 +764,58 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
   const list = document.getElementById('court-list');
 
   const priceText = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-  const slotsLeft = maxPlayers;
-  const circumference = 87.96;
-  const dashOffset = circumference;
+  const isFull = status === 'full';
+  const isLow = !isFull && slotsRemaining <= LOW_SLOTS_THRESHOLD;
+  const dashOffset = RING_CIRCUMFERENCE * (slotsRemaining / maxPlayers);
+  const isWaitlisted = myBookingStatus === 'waitlisted';
+  const alreadyMine = !!myBookingStatus;
+
+  const ringColor = isFull ? '#ef4444' : isLow ? '#f97316' : '#22c55e';
+  const ringTrack = isFull ? '#fee2e2' : isLow ? '#fff7ed' : '#e8f0fe';
+  const ringLabelStyle = isFull || isLow ? ` style="color:${ringColor}"` : '';
+
+  const badge = isFull
+    ? `<span class="img-badge full-badge">Full Slot</span>`
+    : isLow
+      ? `<span class="img-badge warning-badge"><span class="pulse-dot orange"></span> ${slotsRemaining} Left</span>`
+      : `<span class="img-badge available-badge"><span class="pulse-dot"></span> Open</span>`;
+
+  const mineBadge = isWaitlisted
+    ? `<span class="img-badge mine-badge waitlist">On Waitlist</span>`
+    : alreadyMine
+      ? `<span class="img-badge mine-badge">Already Booked</span>`
+      : '';
+
+  const slotsText = isFull
+    ? `<div class="slots-text full-text">${iconAlertCircle()}No Remaining Slots</div>`
+    : isLow
+      ? `<div class="slots-text warning-text">${iconTriangleAlert()}Only ${slotsRemaining} Slot${slotsRemaining !== 1 ? 's' : ''} Left!</div>`
+      : `<div class="slots-text available-text">${iconCheck()}${slotsRemaining} Remaining Slots</div>`;
+
+  const bookBtn = alreadyMine
+    ? `<button class="btn-book btn-disabled" disabled>${isWaitlisted ? 'On Waitlist' : 'Already Booked'}</button>`
+    : isFull
+      ? `<button class="btn-book btn-waitlist" data-action="book">Join Waitlist ${iconArrowUp()}</button>`
+      : `<button class="btn-book${isLow ? ' urgent' : ''}" data-action="book">Book Now ${iconChevronRightSmall()}</button>`;
+
+  const playersLine = confirmedCount > 0
+    ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
+    : 'No players confirmed yet';
+  const pendingNote = pendingCount > 0 ? ` · ${pendingCount} awaiting confirmation` : '';
+  const waitlistNote = waitlistCount > 0 ? ` · ${waitlistCount} on waitlist` : '';
 
   const card = document.createElement('article');
-  card.className = 'court-card';
-  card.dataset.status = 'available';
+  card.className = `court-card${isFull ? ' full' : ''}`;
+  card.dataset.status = isFull ? 'full' : 'available';
+  card.dataset.eventDateIso = mmddyyyyToIso(dateDisplay);
   card.style.setProperty('--delay', '.05s');
 
   card.innerHTML = `
     <div class="card-img-wrap">
       <img src="${photo}" alt="${escapeHtml(name)} court" class="card-img" loading="lazy" />
-      <span class="img-badge new-badge">
-        <span class="pulse-dot"></span> New Listing
-      </span>
-      <div class="img-overlay"></div>
+      ${badge}
+      ${mineBadge}
+      <div class="img-overlay${isFull ? ' full-overlay' : ''}"></div>
     </div>
 
     <div class="card-body">
@@ -785,13 +836,13 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
             ${escapeHtml(address)}
           </div>
         </div>
-        <div class="slots-ring" title="${slotsLeft} remaining slots">
+        <div class="slots-ring${isFull ? ' full-ring' : ''}" title="${slotsRemaining} remaining slots">
           <svg viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#e8f0fe" stroke-width="4" />
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="${circumference}"
+            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringTrack}" stroke-width="4" />
+            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringColor}" stroke-width="4" stroke-dasharray="${RING_CIRCUMFERENCE}"
               stroke-dashoffset="${dashOffset}" stroke-linecap="round" transform="rotate(-90 18 18)" />
           </svg>
-          <div class="ring-label"><span class="ring-n">${slotsLeft}</span><span class="ring-s">left</span></div>
+          <div class="ring-label"><span class="ring-n"${ringLabelStyle}>${slotsRemaining}</span><span class="ring-s">left</span></div>
         </div>
       </div>
 
@@ -819,35 +870,111 @@ function addCourtCard({ name, address, dateDisplay, timeDisplay, price, maxPlaye
         </div>
       </div>
 
+      <div class="players-joined">${playersLine}${pendingNote}${waitlistNote}</div>
+
       <div class="card-footer">
-        <div class="slots-text available-text">
-          ${iconCheck()}
-          ${slotsLeft} Remaining Slots
-        </div>
-        <button class="btn-book" onclick="openModal('${escapeJs(name)}','${dateDisplay}','${timeDisplay}','${priceText}')">
-          Book Now
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="5" y1="12" x2="19" y2="12" />
-            <polyline points="12 5 19 12 12 19" />
-          </svg>
-        </button>
+        ${slotsText}
+        ${bookBtn}
       </div>
     </div>
   `;
 
-  list.prepend(card);
-  filterCourts();
-  updateHeroStats();
+  const bookBtnEl = card.querySelector('[data-action="book"]');
+  if (bookBtnEl) bookBtnEl.addEventListener('click', () => openModal(schedule));
+
+  return card;
+}
+
+function renderHeroPreview(courts) {
+  const container = document.getElementById('hero-preview');
+  if (!container) return;
+
+  const upcoming = courts
+    .filter(c => c.status !== 'full')
+    .slice()
+    .sort((a, b) => mmddyyyyToIso(a.dateDisplay).localeCompare(mmddyyyyToIso(b.dateDisplay)))
+    .slice(0, 4);
+
+  if (!upcoming.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <span class="hero-preview-label">Upcoming Games</span>
+    <div class="hero-preview-list">
+      ${upcoming.map(c => `
+        <button class="hero-preview-card" data-schedule-id="${c.scheduleId}">
+          <span class="hp-name">${escapeHtml(c.name)}</span>
+          <span class="hp-meta">${escapeHtml(c.dateDisplay)} · ${escapeHtml(c.timeDisplay)}</span>
+          <span class="hp-slots">${c.slotsRemaining} slots left</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  upcoming.forEach(c => {
+    container.querySelector(`[data-schedule-id="${c.scheduleId}"]`)
+      .addEventListener('click', () => openModal(c));
+  });
+}
+
+/* ── MVP Spotlight ── */
+async function loadMvp() {
+  const banner = document.getElementById('mvp-banner');
+  if (!banner) return;
+
+  try {
+    const res = await fetch('/api/courts/mvp', { credentials: 'include' });
+    if (!res.ok) throw new Error('Failed to load MVP');
+
+    const { mvp } = await res.json();
+    if (!mvp) return;
+
+    document.getElementById('mvp-text').innerHTML =
+      `<strong>${escapeHtml(mvp.name)}</strong> is the most active player right now — ` +
+      `<strong>${mvp.gamesCount}</strong> confirmed game${mvp.gamesCount !== 1 ? 's' : ''} played! 🔥`;
+    banner.hidden = false;
+  } catch (err) {
+    console.error('Failed to load MVP spotlight:', err);
+  }
+}
+
+async function loadCourts() {
+  const list = document.getElementById('court-list');
+  const status = document.getElementById('courts-status');
+
+  try {
+    const res = await fetch('/api/courts', { credentials: 'include' });
+
+    if (res.status === 401) {
+      window.location.href = '/login/login.html';
+      return;
+    }
+    if (!res.ok) throw new Error('Failed to load courts');
+
+    const { courts } = await res.json();
+
+    list.innerHTML = '';
+    if (!courts.length) {
+      list.innerHTML = '<p class="courts-status" id="courts-status">No courts listed yet — check back soon, or list one yourself.</p>';
+    } else {
+      courts.forEach(schedule => list.appendChild(renderCourtCard(schedule)));
+    }
+
+    renderHeroPreview(courts);
+    filterCourts();
+    updateHeroStats();
+  } catch (err) {
+    console.error('Failed to load courts:', err);
+    if (status) status.textContent = 'Could not load courts. Please refresh the page.';
+  }
 }
 
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
-}
-
-function escapeJs(str) {
-  return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
 function updateHeroStats() {
@@ -886,5 +1013,7 @@ async function handleIdleTimeout() {
 /* ── Init on page load ── */
 document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
+  loadCourts();
+  loadMvp();
   resetIdleTimer();
 });

@@ -1,0 +1,222 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+    background: #eef1fb;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+.top-bar {
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #dbe4ff;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.back-link:hover {
+    color: #fff;
+}
+
+.back-link svg {
+    width: 16px;
+    height: 16px;
+}
+
+.top-nav-links {
+    display: flex;
+    gap: 1rem;
+}
+
+.top-nav-links a {
+    color: rgba(255, 255, 255, .7);
+    text-decoration: none;
+    font-size: .85rem;
+    font-weight: 600;
+    padding: .35rem .75rem;
+    border-radius: 20px;
+}
+
+.top-nav-links a:hover,
+.top-nav-links a.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
+}
+
+.reports-layout {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    margin: 0 0 .25rem;
+}
+
+h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.3rem;
+    margin: 2rem 0 .75rem;
+}
+
+.subtitle {
+    color: #64748b;
+    margin: 0 0 1.25rem;
+}
+
+.status-text {
+    color: #64748b;
+    padding: 1rem 0;
+}
+
+.status-text.error {
+    color: #dc2626;
+}
+
+/* Stat tiles */
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: .85rem;
+}
+
+.stat-tile {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.stat-tile .n {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.7rem;
+    color: #1e3a8a;
+    line-height: 1;
+}
+
+.stat-tile .l {
+    font-size: .75rem;
+    color: #64748b;
+    margin-top: .3rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 600;
+}
+
+/* Receivable totals */
+.receivable-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .85rem;
+}
+
+.receivable-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    cursor: pointer;
+}
+
+.receivable-card .amount {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 1.6rem;
+}
+
+.receivable-card.pending .amount { color: #f97316; }
+.receivable-card.collected .amount { color: #22c55e; }
+
+.receivable-card .l {
+    font-size: .8rem;
+    color: #64748b;
+    margin-top: .2rem;
+}
+
+/* Tables */
+.table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    margin-top: .75rem;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+.report-table th,
+.report-table td {
+    padding: .75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #eef1fb;
+    white-space: nowrap;
+}
+
+.report-table th {
+    color: #64748b;
+    font-weight: 600;
+    font-size: .8rem;
+    text-transform: uppercase;
+}
+
+.report-table tbody tr {
+    cursor: pointer;
+}
+
+.report-table tbody tr:hover {
+    background: #f8faff;
+}
+
+.leaderboard-row td {
+    background: #f8faff;
+    white-space: normal;
+    cursor: default;
+}
+
+.leaderboard-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: .85rem;
+}
+
+.leaderboard-list li {
+    padding: .3rem 0;
+    display: flex;
+    justify-content: space-between;
+    max-width: 320px;
+}
+
+.leaderboard-list .rank {
+    color: #64748b;
+    margin-right: .5rem;
+}
+
+.hidden {
+    display: none;
+}

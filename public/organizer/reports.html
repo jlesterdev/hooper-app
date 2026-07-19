@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reports — Hooper</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/organizer/reports.css" />
+</head>
+
+<body>
+
+    <div class="top-bar">
+        <a href="/booking/booking.html" class="back-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+            </svg>
+            Back to Courts
+        </a>
+        <nav class="top-nav-links">
+            <a href="/organizer/payments.html">Payments to Approve</a>
+            <a href="/organizer/reports.html" class="active">Reports</a>
+        </nav>
+    </div>
+
+    <main class="reports-layout">
+        <h1>Reports</h1>
+        <p class="subtitle">Stats, amounts receivable, and a breakdown of every game.</p>
+
+        <div id="reports-status" class="status-text">Loading…</div>
+
+        <div id="reports-body" hidden>
+            <h2>Stats</h2>
+            <div class="stat-tiles" id="stat-tiles"></div>
+
+            <h2>Amount Receivable</h2>
+            <div class="receivable-row">
+                <div class="receivable-card pending" id="card-pending">
+                    <div class="amount" id="pending-amount">₱0.00</div>
+                    <div class="l" id="pending-count">0 bookings not yet collected</div>
+                </div>
+                <div class="receivable-card collected" id="card-collected">
+                    <div class="amount" id="collected-amount">₱0.00</div>
+                    <div class="l" id="collected-count">0 bookings collected</div>
+                </div>
+            </div>
+            <div class="table-wrap hidden" id="receivable-detail-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Court</th>
+                            <th>Date / Time</th>
+                            <th>Players</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receivable-detail-body"></tbody>
+                </table>
+            </div>
+
+            <h2>Each Game</h2>
+            <p class="subtitle">Click a row to see who's confirmed, in the order they booked.</p>
+            <div class="table-wrap">
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Court</th>
+                            <th>Date / Time</th>
+                            <th>Slots</th>
+                            <th>Confirmed</th>
+                            <th>Pending</th>
+                            <th>Revenue (confirmed)</th>
+                            <th>Revenue (pending)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="games-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="/organizer/reports.js"></script>
+</body>
+
+</html>

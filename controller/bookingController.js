@@ -1,31 +1,86 @@
 const db = require("../db/db");
 const { sendMail } = require("../config/mailer");
-const { bookingConfirmationTemplate, paymentRejectedTemplate } = require("../utils/emailTemplates");
+const {
+    bookingConfirmationTemplate,
+    bookingPendingTemplate,
+    organizerPaymentSubmittedTemplate,
+    paymentRejectedTemplate,
+} = require("../utils/emailTemplates");
+const { buildGoogleCalendarLink } = require("../utils/googleCalendar");
 const asyncHandler = require("../utils/asyncHandler");
 
 const REFERENCE_PATTERN = /^\d{13}$/;
 
+const ACTIVE_BOOKING_STATUSES = ['pending_payment', 'awaiting_verification', 'confirmed', 'waitlisted'];
+
 // ================= CREATE BOOKING =================
+// Every booking is exactly one player (the logged-in account) — no group
+// bookings on someone else's behalf. Each player books their own slot.
 exports.createBooking = asyncHandler(async (req, res) => {
-    const { court, date, time, price, players } = req.body;
+    const { courtScheduleId } = req.body;
+    const scheduleId = parseInt(courtScheduleId, 10);
 
-    const priceNum = Number(price);
-    const playersNum = parseInt(players, 10);
-
-    if (!court || !date || !time || !Number.isFinite(priceNum) || priceNum < 0 || !Number.isInteger(playersNum) || playersNum < 1) {
+    if (!Number.isInteger(scheduleId)) {
         return res.status(400).json({ message: "Missing or invalid booking details" });
     }
 
-    const amountDue = priceNum * playersNum;
+    // One booking per player per court — no double-booking the same slot
+    const existing = await db.query(
+        `SELECT id FROM "booking"
+         WHERE user_id = $1 AND court_schedule_id = $2 AND status = ANY($3)`,
+        [req.session.user.id, scheduleId, ACTIVE_BOOKING_STATUSES]
+    );
+    if (existing.rows[0]) {
+        return res.status(409).json({ message: "You already have a booking for this court" });
+    }
 
-    const result = await db.query(
-        `INSERT INTO "booking" (user_id, court_name, event_date, event_time, price_per_head, players, amount_due)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         RETURNING id`,
-        [req.session.user.id, court, date, time, priceNum, playersNum, amountDue]
+    // Atomically reserve one slot — a 0-row result means the court is full (or an unknown/closed schedule)
+    const reserveResult = await db.query(
+        `UPDATE "court_schedule"
+         SET slots_remaining = slots_remaining - 1, updated_at = now()
+         WHERE id = $1 AND event_status = 1 AND slots_remaining >= 1
+         RETURNING id, court_id, price_per_head,
+                   to_char(event_date, 'MM/DD/YYYY') AS date_display,
+                   to_char(start_time, 'FMHH12:MI AM') || ' - ' || to_char(end_time, 'FMHH12:MI AM') AS time_display`,
+        [scheduleId]
     );
 
-    res.json({ bookingId: result.rows[0].id });
+    let schedule = reserveResult.rows[0];
+    let waitlisted = false;
+
+    if (!schedule) {
+        // No slot to reserve — figure out whether that's because the court is
+        // full (join the waitlist) or the schedule doesn't exist / is closed.
+        const scheduleCheck = await db.query(
+            `SELECT id, court_id, price_per_head,
+                    to_char(event_date, 'MM/DD/YYYY') AS date_display,
+                    to_char(start_time, 'FMHH12:MI AM') || ' - ' || to_char(end_time, 'FMHH12:MI AM') AS time_display
+             FROM "court_schedule" WHERE id = $1 AND event_status = 1`,
+            [scheduleId]
+        );
+        schedule = scheduleCheck.rows[0];
+        if (!schedule) {
+            return res.status(409).json({ message: "This court is no longer available" });
+        }
+        waitlisted = true;
+    }
+
+    const courtResult = await db.query(`SELECT name FROM "court" WHERE id = $1`, [schedule.court_id]);
+    const courtName = courtResult.rows[0]?.name || "Court";
+    const amountDue = Number(schedule.price_per_head);
+
+    const bookingResult = await db.query(
+        `INSERT INTO "booking"
+            (user_id, court_schedule_id, court_name, event_date, event_time, price_per_head, players, amount_due, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 1, $7, $8)
+         RETURNING id`,
+        [
+            req.session.user.id, schedule.id, courtName, schedule.date_display, schedule.time_display,
+            schedule.price_per_head, amountDue, waitlisted ? "waitlisted" : "pending_payment",
+        ]
+    );
+
+    res.json({ bookingId: bookingResult.rows[0].id, waitlisted });
 });
 
 // ================= SUBMIT PAYMENT =================
@@ -37,7 +92,15 @@ exports.submitPayment = asyncHandler(async (req, res) => {
         return res.status(400).json({ message: "Reference number must be exactly 13 digits" });
     }
 
-    const result = await db.query(`SELECT * FROM "booking" WHERE id = $1`, [id]);
+    const result = await db.query(`
+        SELECT b.*, u.first_name, u.email,
+               ou.first_name AS organizer_first_name, ou.email AS organizer_email
+        FROM "booking" b
+        JOIN "user" u ON u.id = b.user_id
+        LEFT JOIN "court_schedule" cs ON cs.id = b.court_schedule_id
+        LEFT JOIN "user" ou ON ou.id = cs.organizer_id
+        WHERE b.id = $1
+    `, [id]);
     const booking = result.rows[0];
 
     if (!booking) return res.status(404).json({ message: "Booking not found" });
@@ -58,6 +121,44 @@ exports.submitPayment = asyncHandler(async (req, res) => {
         `UPDATE "booking" SET status = 'awaiting_verification', updated_at = now() WHERE id = $1`,
         [booking.id]
     );
+
+    const price = `₱${Number(booking.amount_due).toFixed(2)}`;
+
+    try {
+        await sendMail({
+            to: booking.email,
+            subject: `Booking Received - ${booking.court_name}`,
+            html: bookingPendingTemplate({
+                name: booking.first_name,
+                court: booking.court_name,
+                date: booking.event_date,
+                time: booking.event_time,
+                price,
+            }),
+        });
+    } catch (mailErr) {
+        console.error("Failed to send booking-received email:", mailErr.message);
+    }
+
+    if (booking.organizer_email) {
+        try {
+            await sendMail({
+                to: booking.organizer_email,
+                subject: `New Payment to Review - ${booking.court_name}`,
+                html: organizerPaymentSubmittedTemplate({
+                    organizerName: booking.organizer_first_name,
+                    playerName: booking.first_name,
+                    court: booking.court_name,
+                    date: booking.event_date,
+                    time: booking.event_time,
+                    price,
+                    reviewLink: `${process.env.APP_URL}/organizer/payments.html`,
+                }),
+            });
+        } catch (mailErr) {
+            console.error("Failed to send organizer payment-review email:", mailErr.message);
+        }
+    }
 
     res.json({ message: "Payment submitted — awaiting confirmation" });
 });
@@ -83,9 +184,11 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     const { id } = req.params;
 
     const result = await db.query(`
-        SELECT b.*, u.first_name, u.email
+        SELECT b.*, u.first_name, u.email,
+               cs.event_date AS raw_event_date, cs.start_time AS raw_start_time, cs.end_time AS raw_end_time
         FROM "booking" b
         JOIN "user" u ON u.id = b.user_id
+        LEFT JOIN "court_schedule" cs ON cs.id = b.court_schedule_id
         WHERE b.id = $1
     `, [id]);
 
@@ -106,6 +209,15 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
         [booking.id]
     );
 
+    const calendarLink = buildGoogleCalendarLink({
+        title: `Hooper: ${booking.court_name}`,
+        details: "Booking made through Hooper.",
+        location: booking.court_name,
+        date: booking.raw_event_date,
+        startTime: booking.raw_start_time,
+        endTime: booking.raw_end_time,
+    });
+
     try {
         await sendMail({
             to: booking.email,
@@ -116,7 +228,7 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
                 date: booking.event_date,
                 time: booking.event_time,
                 price: `₱${Number(booking.amount_due).toFixed(2)}`,
-                players: booking.players,
+                calendarLink,
             }),
         });
     } catch (mailErr) {
@@ -154,6 +266,13 @@ exports.rejectPayment = asyncHandler(async (req, res) => {
         `UPDATE "booking" SET status = 'rejected', updated_at = now() WHERE id = $1`,
         [booking.id]
     );
+
+    if (booking.court_schedule_id) {
+        await db.query(
+            `UPDATE "court_schedule" SET slots_remaining = slots_remaining + $1, updated_at = now() WHERE id = $2`,
+            [booking.players, booking.court_schedule_id]
+        );
+    }
 
     try {
         await sendMail({

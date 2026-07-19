@@ -13,6 +13,31 @@ body {
 .top-bar {
     background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
     padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.top-nav-links {
+    display: flex;
+    gap: 1rem;
+}
+
+.top-nav-links a {
+    color: rgba(255, 255, 255, .7);
+    text-decoration: none;
+    font-size: .85rem;
+    font-weight: 600;
+    padding: .35rem .75rem;
+    border-radius: 20px;
+}
+
+.top-nav-links a:hover,
+.top-nav-links a.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
 }
 
 .back-link {
