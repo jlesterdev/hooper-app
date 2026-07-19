@@ -5,18 +5,31 @@
    the Add Court listing modal, and session/user info
 ═══════════════════════════════════ */
 
+/* ── Guest vs. logged-in state — drives which nav shows and which actions are enabled ── */
+let isLoggedIn = false;
+
+function showGuestNav() {
+  isLoggedIn = false;
+  const guestActions = document.getElementById('guest-actions');
+  const userMenu = document.getElementById('user-menu-wrap');
+  if (guestActions) guestActions.style.display = '';
+  if (userMenu) userMenu.style.display = 'none';
+}
+
 /* ── Load current user into nav dropdown ── */
 async function loadCurrentUser() {
   try {
     const res = await fetch('/api/profile/me', { credentials: 'include' });
 
     if (res.status === 401) {
-      window.location.href = '/login/login.html';
+      showGuestNav();
       return;
     }
     if (!res.ok) return;
 
     const { user } = await res.json();
+    isLoggedIn = true;
+
     const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase();
     const role = user.user_type === 1 ? 'Organizer' : 'Player';
 
@@ -33,8 +46,11 @@ async function loadCurrentUser() {
 
     const addCourtBtn = document.getElementById('btn-add-court');
     if (addCourtBtn && user.user_type === 1) addCourtBtn.style.display = '';
+
+    resetIdleTimer();
   } catch (err) {
     console.error('Failed to load current user:', err);
+    showGuestNav();
   }
 }
 
@@ -177,6 +193,11 @@ function iconChevronRightSmall() {
 
 /* ── Open modal (Step 1: Details) ── */
 function openModal(schedule) {
+  if (!isLoggedIn) {
+    window.location.href = '/login/login.html';
+    return;
+  }
+
   const { scheduleId, name, dateDisplay: date, timeDisplay: time, price, status } = schedule;
   const isFull = status === 'full';
   const rate = `₱${price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
@@ -938,11 +959,6 @@ async function loadCourts() {
 
   try {
     const res = await fetch('/api/courts', { credentials: 'include' });
-
-    if (res.status === 401) {
-      window.location.href = '/login/login.html';
-      return;
-    }
     if (!res.ok) throw new Error('Failed to load courts');
 
     const { courts } = await res.json();
@@ -985,11 +1001,13 @@ const IDLE_LIMIT_MS = 15 * 60 * 1000; // must match server IDLE_TIMEOUT_MS
 let idleTimer;
 
 function resetIdleTimer() {
+  if (!isLoggedIn) return; // guests have no session to expire
   clearTimeout(idleTimer);
   idleTimer = setTimeout(handleIdleTimeout, IDLE_LIMIT_MS);
 }
 
 async function handleIdleTimeout() {
+  if (!isLoggedIn) return;
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
   } catch (e) {
@@ -1007,5 +1025,4 @@ document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
   loadCourts();
   loadMvp();
-  resetIdleTimer();
 });

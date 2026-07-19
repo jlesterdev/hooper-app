@@ -46,7 +46,7 @@ app.use("/api/courts", courtRoutes);
 app.use("/api/reports", reportRoutes);
 
 app.get("/", (req, res) => {
-  res.sendFile(__dirname + "/public/login/login.html");
+  res.sendFile(__dirname + "/public/booking/booking.html");
 });
 
 app.use((err, req, res, next) => {

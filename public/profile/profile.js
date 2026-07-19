@@ -1,30 +1,51 @@
 document.addEventListener('DOMContentLoaded', () => {
-  loadProfile();
-  renderMockBookings(); // prototype sidebar — swap for a real fetch later
+  init();
 });
 
-async function loadProfile() {
+/* ── Deterministic "jersey number" from the username, so every player has one without a schema change ── */
+function jerseyNumberFrom(username) {
+  let hash = 0;
+  for (let i = 0; i < username.length; i++) hash = (hash * 31 + username.charCodeAt(i)) >>> 0;
+  return String(hash % 100).padStart(2, '0');
+}
+
+/* ── Fun progression tag based on confirmed games played ── */
+function playerTier(gamesPlayed) {
+  if (gamesPlayed >= 10) return { icon: '🏆', label: 'MVP Candidate' };
+  if (gamesPlayed >= 5) return { icon: '🔥', label: 'Baller' };
+  if (gamesPlayed >= 1) return { icon: '⛹️', label: 'Regular' };
+  return { icon: '🌱', label: 'Rookie' };
+}
+
+async function init() {
   const card = document.getElementById('profile-card');
 
   try {
-    const res = await fetch('/api/profile/me', { credentials: 'include' });
+    const [profileRes, bookingsRes] = await Promise.all([
+      fetch('/api/profile/me', { credentials: 'include' }),
+      fetch('/api/bookings/mine', { credentials: 'include' }),
+    ]);
 
-    if (res.status === 401) {
+    if (profileRes.status === 401) {
       window.location.href = '/login/login.html';
       return;
     }
 
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to load profile');
+    const profileData = await profileRes.json();
+    if (!profileRes.ok) throw new Error(profileData.message || 'Failed to load profile');
 
-    renderProfile(data.user);
+    const bookingsData = bookingsRes.ok
+      ? await bookingsRes.json()
+      : { stats: { gamesPlayed: 0, active: 0, waitlisted: 0 } };
+
+    renderProfile(profileData.user, bookingsData.stats);
   } catch (err) {
     console.error(err);
     card.innerHTML = `<p class="error-text">Could not load your profile. Please try again later.</p>`;
   }
 }
 
-function renderProfile(user) {
+function renderProfile(user, stats) {
   const card = document.getElementById('profile-card');
   const initials = `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`.toUpperCase();
   const role = user.user_type === 1 ? 'Organizer' : 'Player';
@@ -32,20 +53,67 @@ function renderProfile(user) {
     ? new Date(user.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : '';
   const bio = user.bio || '';
+  const tier = playerTier(stats.gamesPlayed);
+
+  const coverStyle = user.cover_url
+    ? ` style="background-image:url('${user.cover_url}');background-size:cover;background-position:center;background-repeat:no-repeat;"`
+    : '';
+  const avatarInner = user.photo_url
+    ? `<img class="avatar-img" src="${user.photo_url}" alt="Profile photo" />`
+    : initials;
+  const jerseyNumber = user.jersey_number != null ? user.jersey_number : parseInt(jerseyNumberFrom(user.user_name), 10);
 
   card.innerHTML = `
-    <div class="profile-cover"></div>
+    <div class="profile-cover"${coverStyle}>
+      <button type="button" class="cover-edit-btn" id="btn-edit-cover">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Change Cover
+      </button>
+      <input type="file" id="cover-input" accept="image/*" hidden />
+    </div>
 
     <div class="profile-header">
-      <div class="profile-avatar">${initials}</div>
+      <div class="avatar-wrap">
+        <div class="profile-avatar">${avatarInner}</div>
+        <span class="jersey-number"><span id="jersey-badge-text">#${String(jerseyNumber).padStart(2, '0')}</span></span>
+        <button type="button" class="avatar-edit-btn" id="btn-edit-avatar" aria-label="Change profile photo">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <input type="file" id="avatar-input" accept="image/*" hidden />
+      </div>
       <div class="profile-name-row">
         <div>
           <h1 class="profile-name">${escapeHtml(user.first_name)} ${escapeHtml(user.last_name)}</h1>
-          <div class="profile-role-badge">🏀 ${role}</div>
+          <div class="badge-row">
+            <div class="profile-role-badge">🏀 ${role}</div>
+            <div class="profile-tier-badge">${tier.icon} ${tier.label}</div>
+          </div>
           <div class="profile-username">@${escapeHtml(user.user_name)}</div>
+          <div class="jersey-edit-row">
+            <label for="jersey-input">Jersey #</label>
+            <input type="number" id="jersey-input" min="0" max="99" value="${jerseyNumber}" />
+            <button type="button" class="btn-save-jersey" id="btn-save-jersey">Save</button>
+            <span class="save-status" id="jersey-save-status">Saved ✓</span>
+          </div>
         </div>
         ${memberSince ? `<div class="member-since">Member since ${memberSince}</div>` : ''}
       </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-tile highlight">
+        <span class="stat-n">${stats.gamesPlayed}</span>
+        <span class="stat-l">Games Played</span>
+      </div>
+      <div class="stat-tile">
+        <span class="stat-n">${stats.active}</span>
+        <span class="stat-l">Active Bookings</span>
+      </div>
+      ${stats.waitlisted > 0 ? `
+        <div class="stat-tile">
+          <span class="stat-n">${stats.waitlisted}</span>
+          <span class="stat-l">On Waitlist</span>
+        </div>` : ''}
     </div>
 
     <div class="contact-strip">
@@ -94,6 +162,108 @@ function renderProfile(user) {
   bioInput.addEventListener('input', () => {
     document.getElementById('char-count').textContent = `${bioInput.value.length}/300`;
   });
+
+  const avatarInput = document.getElementById('avatar-input');
+  document.getElementById('btn-edit-avatar').addEventListener('click', () => avatarInput.click());
+  avatarInput.addEventListener('change', () =>
+    handleImageUpload(avatarInput, '/api/profile/me/photo', 'photo', applyAvatar));
+
+  const coverInput = document.getElementById('cover-input');
+  document.getElementById('btn-edit-cover').addEventListener('click', () => coverInput.click());
+  coverInput.addEventListener('change', () =>
+    handleImageUpload(coverInput, '/api/profile/me/cover', 'cover', applyCover));
+
+  document.getElementById('btn-save-jersey').addEventListener('click', saveJerseyNumber);
+}
+
+async function saveJerseyNumber() {
+  const input = document.getElementById('jersey-input');
+  const btn = document.getElementById('btn-save-jersey');
+  const status = document.getElementById('jersey-save-status');
+  const value = parseInt(input.value, 10);
+
+  if (!Number.isInteger(value) || value < 0 || value > 99) {
+    alert('Jersey number must be between 0 and 99.');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+
+  try {
+    const res = await fetch('/api/profile/me/jersey-number', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ jerseyNumber: value }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || 'Could not save jersey number');
+
+    document.getElementById('jersey-badge-text').textContent = `#${String(value).padStart(2, '0')}`;
+    status.classList.add('show');
+    setTimeout(() => status.classList.remove('show'), 2000);
+  } catch (err) {
+    console.error(err);
+    alert('Could not save jersey number: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save';
+  }
+}
+
+/* ── Profile photo / cover upload — mirrors the court-photo pattern: read as a
+   data URL client-side, store it as-is (no separate file storage/CDN) ── */
+async function handleImageUpload(input, endpoint, field, onSuccess) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    alert('Please choose an image file.');
+    input.value = '';
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    alert('Image is too large — please keep it under 5MB.');
+    input.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    const dataUrl = e.target.result;
+    try {
+      const res = await fetch(endpoint, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ [field]: dataUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Could not update photo');
+
+      onSuccess(dataUrl);
+    } catch (err) {
+      console.error(err);
+      alert('Could not update photo: ' + err.message);
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyAvatar(dataUrl) {
+  const avatar = document.querySelector('.profile-avatar');
+  avatar.innerHTML = `<img class="avatar-img" src="${dataUrl}" alt="Profile photo" />`;
+}
+
+function applyCover(dataUrl) {
+  const cover = document.querySelector('.profile-cover');
+  cover.style.backgroundImage = `url('${dataUrl}')`;
+  cover.style.backgroundSize = 'cover';
+  cover.style.backgroundPosition = 'center';
+  cover.style.backgroundRepeat = 'no-repeat';
 }
 
 async function saveBio() {
@@ -129,46 +299,6 @@ async function saveBio() {
     btn.disabled = false;
     btn.textContent = 'Save Bio';
   }
-}
-
-/* ── PROTOTYPE: static mock data for the sidebar ── */
-function renderMockBookings() {
-  const list = document.getElementById('upcoming-list');
-
-  const mockBookings = [
-    { court: 'NBS College', date: 'Mar 3, 2026', time: '8:00 – 10:00 PM', price: '₱280.00', players: 3, status: 'confirmed' },
-    { court: 'Laguna Sports Arena', date: 'Mar 4, 2026', time: '6:00 – 9:00 PM', price: '₱350.00', players: 5, status: 'confirmed' },
-    { court: 'Tondo Court', date: 'Mar 8, 2026', time: '8:00 – 10:00 PM', price: '₱280.00', players: 1, status: 'waitlist' },
-  ];
-
-  if (!mockBookings.length) {
-    list.innerHTML = `
-      <div class="sidebar-empty">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        <p>No upcoming games</p>
-        <span>Book a court to see it here.</span>
-      </div>`;
-    return;
-  }
-
-  list.innerHTML = mockBookings.map(b => `
-    <div class="booking-item">
-      <div class="booking-court">${escapeHtml(b.court)}</div>
-      <div class="booking-meta">
-        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        ${escapeHtml(b.date)}
-      </div>
-      <div class="booking-meta">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        ${escapeHtml(b.time)}
-      </div>
-      <div class="booking-meta">
-        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        ${escapeHtml(b.price)} · ${b.players} player${b.players !== 1 ? 's' : ''}
-      </div>
-      <span class="booking-badge ${b.status}">${b.status === 'confirmed' ? 'Confirmed' : 'Waitlisted'}</span>
-    </div>
-  `).join('');
 }
 
 function escapeHtml(str) {
