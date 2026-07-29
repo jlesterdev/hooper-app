@@ -44,6 +44,9 @@ async function loadCurrentUser() {
     const reportsTab = document.getElementById('nav-reports-tab');
     if (reportsTab && user.user_type === 1) reportsTab.style.display = '';
 
+    const playerStatTab = document.getElementById('nav-player-stat-tab');
+    if (playerStatTab && user.user_type === 1) playerStatTab.style.display = '';
+
     const addCourtBtn = document.getElementById('btn-add-court');
     if (addCourtBtn && user.user_type === 1) addCourtBtn.style.display = '';
 

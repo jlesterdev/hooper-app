@@ -9,13 +9,14 @@ async function ensureMigrationsTable() {
             is_failed     BOOLEAN NOT NULL DEFAULT false,
             error_message TEXT,
             created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            deleted_at    TIMESTAMPTZ,
             UNIQUE (path, name)
         )
     `);
 }
 
 async function getMigrationStatuses() {
-    const { rows } = await db.query('SELECT path, name, is_failed FROM "schema_migration"');
+    const { rows } = await db.query('SELECT path, name, is_failed FROM "schema_migration" WHERE deleted_at IS NULL');
     const map = new Map();
     for (const row of rows) {
         map.set(`${row.path}/${row.name}`, row.is_failed); // composite key, path + name

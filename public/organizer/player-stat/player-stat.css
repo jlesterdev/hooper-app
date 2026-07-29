@@ -1,0 +1,596 @@
+:root {
+    --text: #1e293b;
+    --muted: #64748b;
+    --blue-mid: #1d4ed8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'DM Sans', sans-serif;
+    background: #eef1fb;
+    color: #1e293b;
+    min-height: 100vh;
+}
+
+.top-bar {
+    background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: #dbe4ff;
+    text-decoration: none;
+    font-size: .9rem;
+    font-weight: 500;
+}
+
+.back-link:hover {
+    color: #fff;
+}
+
+.back-link svg {
+    width: 16px;
+    height: 16px;
+}
+
+.top-nav-links {
+    display: flex;
+    gap: 1rem;
+}
+
+.top-nav-links a {
+    color: rgba(255, 255, 255, .7);
+    text-decoration: none;
+    font-size: .85rem;
+    font-weight: 600;
+    padding: .35rem .75rem;
+    border-radius: 20px;
+}
+
+.top-nav-links a:hover,
+.top-nav-links a.active {
+    color: #fff;
+    background: rgba(255, 255, 255, .12);
+}
+
+.stats-layout {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+
+.stat-control{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+}
+
+.stat-control .stat-btn:first-child{
+    border-radius:6px 0 0 6px;
+    border-right:none;
+}
+
+.stat-control .stat-btn:last-child{
+    border-radius:0 6px 6px 0;
+    border-left:none;
+}
+
+.stat-control .stat-input{
+    border-radius:0;
+}
+
+.stat-btn{
+    width:26px;
+    height:30px;
+    border:1px solid #dbe4ff;
+    background:#f8fafc;
+    cursor:pointer;
+    font-size:16px;
+    font-weight:bold;
+    color:#1e293b;
+    transition:.15s;
+    user-select:none;
+}
+
+.stat-btn:hover{
+    background:#dbe4ff;
+}
+
+.stat-btn:active{
+    transform:scale(.95);
+}
+
+h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    margin: 0 0 .25rem;
+}
+
+h2 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.3rem;
+    margin: 0 0 .25rem;
+}
+
+.subtitle {
+    color: #64748b;
+    margin: 0 0 1.25rem;
+}
+
+.status-text {
+    color: #64748b;
+    padding: 1rem 0;
+}
+
+.status-text.error {
+    color: #dc2626;
+}
+
+.hidden {
+    display: none;
+}
+
+/* -------------------------------------------------------------- */
+/* Two-column layout: games list (left) + header/stat sheet (right) */
+/* -------------------------------------------------------------- */
+.stats-columns {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.games-panel {
+    flex: 0 0 300px;
+    position: sticky;
+    top: 1.5rem;
+}
+
+.content-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+}
+
+#entry-wrap {
+    position: relative;
+    overflow: hidden;
+}
+
+/* Only table scrolls horizontally */
+.table-container {
+    overflow-x: auto;
+}
+
+/* Keep Save All visible */
+.save-all-fixed {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.25rem;
+    z-index: 10;
+}
+
+/* Add space so title does not overlap button */
+.entry-header {
+    padding-right: 120px;
+}
+
+@media (max-width: 860px) {
+    .stats-columns {
+        flex-direction: column;
+    }
+
+    .games-panel {
+        flex: none;
+        width: 100%;
+        position: static;
+    }
+
+    .content-panel {
+        width: 100%;
+    }
+}
+
+@media (max-width:768px){
+    .stat-btn{
+        width:24px;
+        height:28px;
+    }
+
+    .stat-input{
+        width:36px;
+        height:28px;
+    }
+}
+
+/* Games list — scrolls once there are more than ~5 cards */
+.games-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    max-height: 420px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.games-empty {
+    color: var(--muted);
+    font-size: .85rem;
+    padding: 1rem;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px dashed #dbe4ff;
+}
+
+.game-card {
+    background: #fff;
+    border: 1px solid #e2e8f5;
+    border-radius: 12px;
+    padding: .85rem 1rem;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.game-card:hover {
+    border-color: #bcd0ff;
+    background: #f8faff;
+}
+
+.game-card.active {
+    border-color: #1d4ed8;
+    background: #eaf0ff;
+}
+
+.game-card-court {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: var(--text);
+}
+
+.game-card-court svg {
+    width: 15px;
+    height: 15px;
+    stroke: var(--blue-mid);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    flex-shrink: 0;
+}
+
+.game-card-datetime {
+    margin-top: .3rem;
+    font-size: .8rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+}
+
+.game-card-datetime svg {
+    width: 13px;
+    height: 13px;
+    stroke: var(--muted);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* Tables */
+.table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+.report-table th,
+.report-table td {
+    padding: .75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #eef1fb;
+    white-space: nowrap;
+}
+
+.report-table th {
+    color: #64748b;
+    font-weight: 600;
+    font-size: .8rem;
+    text-transform: uppercase;
+}
+
+.report-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Stat entry panel */
+.entry-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.25rem 0;
+    flex-wrap: wrap;
+}
+
+.entry-header h2 {
+    margin: 0 0 .1rem;
+}
+
+.entry-header .subtitle {
+    margin: 0;
+}
+
+.btn-primary {
+    background: #1d4ed8;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: .55rem 1.1rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: .85rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-primary:hover {
+    background: #1e40af;
+}
+
+.btn-primary:disabled {
+    background: #93c5fd;
+    cursor: default;
+}
+
+.stat-table {
+    margin-top: 1rem;
+}
+
+.stat-table .col-player {
+    min-width: 220px;
+}
+
+.stat-table td.col-player {
+    font-weight: 600;
+    white-space: normal;
+}
+
+.stat-input {
+    width:42px;
+    height:30px;
+    border:1px solid #dbe4ff;
+    text-align:center;
+    border-radius:0;
+    outline:none;
+    font-size:.85rem;
+    background:#fff;
+    -moz-appearance:textfield;
+    appearance:textfield;
+}
+
+.stat-input::-webkit-outer-spin-button,
+.stat-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.stat-input:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    background: #fff;
+}
+
+.stat-input.dirty {
+    border-color: #f97316;
+    background: #fff7ed;
+}
+
+.stat-input.invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+}
+
+.col-save {
+    width: 90px;
+}
+
+.row-save-btn {
+    background: #fff;
+    border: 1px solid #1d4ed8;
+    color: #1d4ed8;
+    border-radius: 6px;
+    padding: .35rem .7rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: .78rem;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.row-save-btn:hover {
+    background: #eaf0ff;
+}
+
+.row-save-btn.saved {
+    border-color: #22c55e;
+    color: #22c55e;
+    background: #f0fdf4;
+}
+
+.row-save-btn:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+/* Header card */
+.card-body {
+    padding: 1.3rem 1.5rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+}
+
+.card-head-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.court-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 1.25rem;
+    letter-spacing: .02em;
+    color: var(--text);
+    margin: 0;
+}
+
+.court-name-row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .35rem;
+}
+
+.ball-icon {
+    width: 18px;
+    height: 18px;
+    stroke: var(--blue-mid);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    flex-shrink: 0;
+}
+
+.court-addr {
+    display: flex;
+    align-items: flex-start;
+    gap: .35rem;
+    font-size: .78rem;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+.court-addr svg {
+    width: 13px;
+    height: 13px;
+    stroke: var(--muted);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+/* Schedule (date / start-end time) */
+.card-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.schedule-item {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.schedule-item svg {
+    width: 15px;
+    height: 15px;
+    stroke: var(--blue-mid);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* Player cell: avatar + name */
+.player-cell {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.player-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #dbe4ff;
+    border: 1px solid #dbe4ff;
+}
+
+.player-avatar-fallback {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #1d4ed8;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: .85rem;
+}
+
+.player-name {
+    font-weight: 600;
+    color: var(--text);
+    font-size: .88rem;
+}
+
+@media (max-width: 640px) {
+    .card-head-row {
+        flex-direction: column;
+    }
+
+    .card-schedule {
+        align-items: flex-start;
+        text-align: left;
+    }
+}

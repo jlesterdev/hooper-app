@@ -10,6 +10,7 @@ const bookingRoutes = require("./routes/bookingRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const courtScheduleRoute = require("./routes/courtScheduleRoute.js");
 const reportRoutes = require("./routes/reportRoutes");
+const playerStatRoutes = require("./routes/playerStatRoutes");
 
 const app = express();
 
@@ -44,6 +45,7 @@ app.use("/api/bookings", bookingRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/courts", courtScheduleRoute);
 app.use("/api/reports", reportRoutes);
+app.use("/api/stat", playerStatRoutes);
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/booking/booking.html");
