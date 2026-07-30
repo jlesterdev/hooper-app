@@ -481,6 +481,75 @@
     </div>
   </div>
 
+  <template id="court-card-template">
+    <article class="court-card">
+      <div class="card-img-wrap">
+        <img class="card-img" loading="lazy" />
+        <span class="img-badge" data-el="status-badge"></span>
+        <span class="img-badge mine-badge" data-el="mine-badge" hidden></span>
+        <div class="img-overlay" data-el="overlay"></div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-head-row">
+          <div>
+            <div class="court-name-row">
+              <svg class="ball-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M4.93 4.93c4.25 4.25 10.2 5.4 15.14 3.35M4.93 19.07c4.25-4.25 5.4-10.2 3.35-15.14M19.07 19.07c-4.25-4.25-5.4-10.2-3.35-15.14" />
+              </svg>
+              <h2 class="court-name" data-el="name"></h2>
+            </div>
+            <div class="court-addr">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span data-el="addr"></span>
+            </div>
+          </div>
+
+          <div class="slots-ring" data-el="ring">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="14" fill="none" stroke-width="4" data-el="ring-track" />
+              <circle cx="18" cy="18" r="14" fill="none" stroke-width="4" stroke-linecap="round"
+                transform="rotate(-90 18 18)" data-el="ring-fill" />
+            </svg>
+            <div class="ring-label">
+              <span class="ring-n" data-el="ring-n"></span><span class="ring-s">left</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span data-el="date"></span>
+          </div>
+          <div class="info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span data-el="time"></span>
+          </div>
+          <div class="info-item highlight">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span data-el="price"></span> <em>/ head</em>
+          </div>
+          <div class="info-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+            <span data-el="max-players"></span>
+          </div>
+        </div>
+
+        <div class="players-joined" data-el="players"></div>
+
+        <div class="card-footer">
+          <div class="slots-text" data-el="slots-text"></div>
+          <button class="btn-book" data-action="book" data-el="book-btn"></button>
+        </div>
+      </div>
+    </article>
+  </template>
+
   <!-- Toast -->
   <div id="toast" class="toast"></div>
 

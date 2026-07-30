@@ -768,6 +768,8 @@ async function handleAddCourtSubmit(e) {
   }
 }
 
+const courtCardTemplate = document.getElementById('court-card-template');
+
 function renderCourtCard(schedule) {
   const {
     name, address, dateDisplay, timeDisplay, price, maxPlayers, photo,
@@ -784,115 +786,97 @@ function renderCourtCard(schedule) {
 
   const ringColor = isFull ? '#ef4444' : isLow ? '#f97316' : '#22c55e';
   const ringTrack = isFull ? '#fee2e2' : isLow ? '#fff7ed' : '#e8f0fe';
-  const ringLabelStyle = isFull || isLow ? ` style="color:${ringColor}"` : '';
 
-  const badge = isFull
-    ? `<span class="img-badge full-badge">Full Slot</span>`
-    : isLow
-      ? `<span class="img-badge warning-badge"><span class="pulse-dot orange"></span> ${slotsRemaining} Left</span>`
-      : `<span class="img-badge available-badge"><span class="pulse-dot"></span> Open</span>`;
+  const card = courtCardTemplate.content.firstElementChild.cloneNode(true);
+  const el = (name) => card.querySelector(`[data-el="${name}"]`);
 
-  const mineBadge = isWaitlisted
-    ? `<span class="img-badge mine-badge waitlist">On Waitlist</span>`
-    : alreadyMine
-      ? `<span class="img-badge mine-badge">Already Booked</span>`
-      : '';
-
-  const slotsText = isFull
-    ? `<div class="slots-text full-text">${iconAlertCircle()}No Remaining Slots</div>`
-    : isLow
-      ? `<div class="slots-text warning-text">${iconTriangleAlert()}Only ${slotsRemaining} Slot${slotsRemaining !== 1 ? 's' : ''} Left!</div>`
-      : `<div class="slots-text available-text">${iconCheck()}${slotsRemaining} Remaining Slots</div>`;
-
-  const bookBtn = alreadyMine
-    ? `<button class="btn-book btn-disabled" disabled>${isWaitlisted ? 'On Waitlist' : 'Already Booked'}</button>`
-    : isFull
-      ? `<button class="btn-book btn-waitlist" data-action="book">Join Waitlist ${iconArrowUp()}</button>`
-      : `<button class="btn-book${isLow ? ' urgent' : ''}" data-action="book">Book Now ${iconChevronRightSmall()}</button>`;
-
-  const playersLine = confirmedCount > 0
-    ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
-    : 'No players confirmed yet';
-  const pendingNote = pendingCount > 0 ? ` · ${pendingCount} awaiting confirmation` : '';
-  const waitlistNote = waitlistCount > 0 ? ` · ${waitlistCount} on waitlist` : '';
-
-  const card = document.createElement('article');
-  card.className = `court-card${isFull ? ' full' : ''}`;
+  card.classList.toggle('full', isFull);
   card.dataset.status = isFull ? 'full' : 'available';
   card.dataset.eventDateIso = mmddyyyyToIso(dateDisplay);
   card.style.setProperty('--delay', '.05s');
 
-  card.innerHTML = `
-    <div class="card-img-wrap">
-      <img src="${photo}" alt="${escapeHtml(name)} court" class="card-img" loading="lazy" />
-      ${badge}
-      ${mineBadge}
-      <div class="img-overlay${isFull ? ' full-overlay' : ''}"></div>
-    </div>
+  const img = card.querySelector('.card-img');
+  img.src = photo;
+  img.alt = `${name} court`;
 
-    <div class="card-body">
-      <div class="card-head-row">
-        <div>
-          <div class="court-name-row">
-            <svg class="ball-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M4.93 4.93c4.25 4.25 10.2 5.4 15.14 3.35M4.93 19.07c4.25-4.25 5.4-10.2 3.35-15.14M19.07 19.07c-4.25-4.25-5.4-10.2-3.35-15.14" />
-            </svg>
-            <h2 class="court-name">${escapeHtml(name)}</h2>
-          </div>
-          <div class="court-addr">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
-            ${escapeHtml(address)}
-          </div>
-        </div>
-        <div class="slots-ring${isFull ? ' full-ring' : ''}" title="${slotsRemaining} remaining slots">
-          <svg viewBox="0 0 36 36">
-            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringTrack}" stroke-width="4" />
-            <circle cx="18" cy="18" r="14" fill="none" stroke="${ringColor}" stroke-width="4" stroke-dasharray="${RING_CIRCUMFERENCE}"
-              stroke-dashoffset="${dashOffset}" stroke-linecap="round" transform="rotate(-90 18 18)" />
-          </svg>
-          <div class="ring-label"><span class="ring-n"${ringLabelStyle}>${slotsRemaining}</span><span class="ring-s">left</span></div>
-        </div>
-      </div>
+  // Status badge
+  const statusBadge = el('status-badge');
+  statusBadge.className = 'img-badge ' + (isFull ? 'full-badge' : isLow ? 'warning-badge' : 'available-badge');
+  statusBadge.innerHTML = isFull
+    ? 'Full Slot'
+    : isLow
+      ? `<span class="pulse-dot orange"></span> ${slotsRemaining} Left`
+      : `<span class="pulse-dot"></span> Open`;
 
-      <div class="info-grid">
-        <div class="info-item">
-          ${iconCalendar()}
-          <span>${dateDisplay}</span>
-        </div>
-        <div class="info-item">
-          ${iconClock()}
-          <span>${timeDisplay}</span>
-        </div>
-        <div class="info-item highlight">
-          ${iconPeso()}
-          <span>${priceText} <em>/ head</em></span>
-        </div>
-        <div class="info-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span>${maxPlayers} Max Players</span>
-        </div>
-      </div>
+  // "Mine" badge
+  const mineBadge = el('mine-badge');
+  if (isWaitlisted) {
+    mineBadge.hidden = false;
+    mineBadge.className = 'img-badge mine-badge waitlist';
+    mineBadge.textContent = 'On Waitlist';
+  } else if (alreadyMine) {
+    mineBadge.hidden = false;
+    mineBadge.className = 'img-badge mine-badge';
+    mineBadge.textContent = 'Already Booked';
+  } else {
+    mineBadge.hidden = true;
+  }
 
-      <div class="players-joined">${playersLine}${pendingNote}${waitlistNote}</div>
+  el('overlay').classList.toggle('full-overlay', isFull);
 
-      <div class="card-footer">
-        ${slotsText}
-        ${bookBtn}
-      </div>
-    </div>
-  `;
+  el('name').textContent = name;
+  el('addr').textContent = address;
 
-  const bookBtnEl = card.querySelector('[data-action="book"]');
-  if (bookBtnEl) bookBtnEl.addEventListener('click', () => openModal(schedule));
+  // Slots ring
+  el('ring-track').setAttribute('stroke', ringTrack);
+  const ringFill = el('ring-fill');
+  ringFill.setAttribute('stroke', ringColor);
+  ringFill.setAttribute('stroke-dasharray', RING_CIRCUMFERENCE);
+  ringFill.setAttribute('stroke-dashoffset', dashOffset);
+
+  const ring = el('ring');
+  ring.classList.toggle('full-ring', isFull);
+  ring.title = `${slotsRemaining} remaining slots`;
+
+  const ringN = el('ring-n');
+  ringN.textContent = slotsRemaining;
+  ringN.style.color = (isFull || isLow) ? ringColor : '';
+
+  el('date').textContent = dateDisplay;
+  el('time').textContent = timeDisplay;
+  el('price').textContent = priceText;
+  el('max-players').textContent = `${maxPlayers} Max Players`;
+
+  // Players line (still uses escapeHtml since it holds untrusted names)
+  const playersEl = el('players');
+  let playersHtml = confirmedCount > 0
+    ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
+    : 'No players confirmed yet';
+  if (pendingCount > 0) playersHtml += ` · ${pendingCount} awaiting confirmation`;
+  if (waitlistCount > 0) playersHtml += ` · ${waitlistCount} on waitlist`;
+  playersEl.innerHTML = playersHtml;
+
+  // Slots text
+  const slotsTextEl = el('slots-text');
+  slotsTextEl.className = 'slots-text ' + (isFull ? 'full-text' : isLow ? 'warning-text' : 'available-text');
+  slotsTextEl.innerHTML = isFull
+    ? `${iconAlertCircle()}No Remaining Slots`
+    : isLow
+      ? `${iconTriangleAlert()}Only ${slotsRemaining} Slot${slotsRemaining !== 1 ? 's' : ''} Left!`
+      : `${iconCheck()}${slotsRemaining} Remaining Slots`;
+
+  // Book button
+  const bookBtn = el('book-btn');
+  bookBtn.className = 'btn-book' +
+    (alreadyMine ? ' btn-disabled' : isFull ? ' btn-waitlist' : isLow ? ' urgent' : '');
+  bookBtn.disabled = alreadyMine;
+  bookBtn.innerHTML = alreadyMine
+    ? (isWaitlisted ? 'On Waitlist' : 'Already Booked')
+    : isFull
+      ? `Join Waitlist ${iconArrowUp()}`
+      : `Book Now ${iconChevronRightSmall()}`;
+
+  if (!alreadyMine) bookBtn.addEventListener('click', () => openModal(schedule));
 
   return card;
 }

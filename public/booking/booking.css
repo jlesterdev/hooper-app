@@ -485,6 +485,7 @@ body {
   box-shadow: var(--card-shadow);
   display: grid;
   grid-template-columns: 260px 1fr;
+  align-items: start;
   overflow: hidden;
   border: 1.5px solid var(--border);
   transition: transform .25s, box-shadow .25s, border-color .25s;
@@ -508,7 +509,8 @@ body {
 .card-img-wrap {
   position: relative;
   overflow: hidden;
-  min-height: 180px;
+  width: 260px;
+  aspect-ratio: 52 / 51;
 }
 .card-img {
   width: 100%;
@@ -1573,7 +1575,7 @@ body {
 ══════════════════════ */
 @media (max-width: 760px) {
   .court-card { grid-template-columns: 1fr; }
-  .card-img-wrap { min-height: 180px; max-height: 200px; }
+  .card-img-wrap { width: 100%; aspect-ratio: 16 / 9; }
   .img-overlay { background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,.3)); }
 
   .nav-links { display: none; }
