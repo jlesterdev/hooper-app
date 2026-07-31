@@ -2,7 +2,7 @@ const db = require('../../../db/db');
 
 module.exports = async function createPaymentTable() {
     await db.query(`
-        CREATE TABLE player_stat (
+        CREATE TABLE IF NOT EXISTS player_stat (
             id                  BIGSERIAL PRIMARY KEY,
             player_id           BIGINT NOT NULL REFERENCES "user"(id),
             court_schedule_id   BIGINT NOT NULL REFERENCES court_schedule(id),

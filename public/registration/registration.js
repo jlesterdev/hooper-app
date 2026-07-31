@@ -33,6 +33,13 @@ document.querySelector("form").addEventListener("submit", async function (e) {
 
     const form = e.target;
 
+    const termsErr = document.getElementById("terms-err");
+    if (!form.terms.checked) {
+        termsErr.textContent = "You must agree to the Terms of Service and Privacy Policy to continue.";
+        return;
+    }
+    termsErr.textContent = "";
+
     const data = {
         firstName: form.firstName.value,
         middleName: form.middleName.value,
@@ -44,7 +51,8 @@ document.querySelector("form").addEventListener("submit", async function (e) {
         username: form.username.value.toLowerCase().trim(),
         password: form.password.value,
         confirmPassword: form.confirmPassword.value,
-        userType: form.userType.value
+        userType: form.userType.value,
+        terms: form.terms.checked
     };
 
     try {

@@ -15,7 +15,7 @@ transporter.verify((err) => {
 
 async function sendMail({ to, subject, html }) {
   return transporter.sendMail({
-    from: `"CourtSide" <${process.env.EMAIL_USER}>`,
+    from: `"Courza" <${process.env.EMAIL_USER}>`,
     to,
     subject,
     html,

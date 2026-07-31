@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════
-   Hooper — Reserve Page JS
+   Courza — Reserve Page JS
    Handles: nav, filters, the merged
    Details → Payment → Success modal flow,
    the Add Court listing modal, and session/user info
@@ -336,9 +336,9 @@ async function proceedToPayment() {
   document.getElementById('pay-total').innerHTML =
     `<span>Total Due</span><span class="total-amount">₱${total}</span>`;
 
-  const ref = 'CS' + Date.now().toString().slice(-8);
+  const ref = 'CZ' + Date.now().toString().slice(-8);
   document.getElementById('qr-img').src =
-    `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=CourtSide-${ref}`;
+    `https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=Courza-${ref}`;
 
   const refInput = document.getElementById('gcash-ref');
   const hint = document.getElementById('gcash-ref-hint');

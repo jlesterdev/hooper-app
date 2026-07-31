@@ -21,7 +21,7 @@ function buildGoogleCalendarLink({ title, details, location, date, startTime, en
 
     const params = new URLSearchParams({
         action: "TEMPLATE",
-        text: title || "Hooper Booking",
+        text: title || "Courza Booking",
         dates: `${stamp(date, startTime)}/${stamp(date, endTime)}`,
         details: details || "",
         location: location || "",

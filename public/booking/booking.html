@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Reserve a Court — CourtSide</title>
+  <title>Reserve a Court — Courza</title>
   <link
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet" />
@@ -18,7 +18,7 @@
     <div class="nav-inner">
       <a href="/booking/booking.html" class="brand">
         <span class="brand-ball">🏀</span>
-        <span class="brand-name">Hooper</span>
+        <span class="brand-name">Courza</span>
       </a>
       <nav class="nav-links">
         <a href="/booking/booking.html" class="nav-link active">Find Courts</a>
@@ -91,7 +91,7 @@
           <line x1="21" y1="12" x2="9" y2="12" />
         </svg>
       </div>
-      <h3 class="modal-title" id="logout-title">Log out of CourtSide?</h3>
+      <h3 class="modal-title" id="logout-title">Log out of Courza?</h3>
       <p class="logout-sub">You'll need to sign in again to book courts or view your schedule.</p>
       <div class="modal-actions">
         <button class="btn-cancel" onclick="cancelLogout()">Stay</button>
@@ -202,6 +202,15 @@
       <p class="courts-status" id="courts-status">Loading courts…</p>
     </div><!-- /court-list -->
   </main>
+
+  <footer style="text-align:center; padding:1.5rem 1rem 2rem; font-size:.78rem; color:var(--muted);">
+    <div style="margin-bottom:.4rem;">
+      <a href="/legal/terms.html" style="color:var(--muted); margin:0 .5rem;">Terms of Service</a>·
+      <a href="/legal/privacy.html" style="color:var(--muted); margin:0 .5rem;">Privacy Policy</a>·
+      <a href="/legal/refund-policy.html" style="color:var(--muted); margin:0 .5rem;">Refund &amp; Cancellation</a>
+    </div>
+    <p>© 2026 Courza. All rights reserved.</p>
+  </footer>
 
   <!-- ── Add Court Modal ── -->
   <div class="modal-backdrop" id="add-court-backdrop">
@@ -435,7 +444,7 @@
 
         <label class="checkbox-row">
           <input type="checkbox" id="agree-policy" />
-          I agree to the cancellation policy
+          I agree to the <a href="/legal/refund-policy.html" target="_blank" rel="noopener">cancellation policy</a>
         </label>
 
         <div class="modal-total" id="pay-total" style="margin-top:1.25rem;"></div>

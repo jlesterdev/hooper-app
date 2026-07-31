@@ -10,14 +10,14 @@ cloudinary.config({
 /**
  * Uploads a base64 image string (or a plain URL, which Cloudinary also accepts)
  * and returns the hosted secure URL. For testing purposes only — uploads
- * go to a temporary "courtside/courts" folder in your Cloudinary account.
+ * go to a temporary "courza/courts" folder in your Cloudinary account.
  */
 exports.uploadCourtPhoto = async function uploadCourtPhoto(base64OrUrl) {
   if (!base64OrUrl) return null;
 
   try {
     const result = await cloudinary.uploader.upload(base64OrUrl, {
-      folder: "hooper/courts",
+      folder: "courza/courts",
       resource_type: "image",
     });
     return result.secure_url;

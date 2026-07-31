@@ -7,13 +7,17 @@ const { verificationEmailTemplate } = require("../utils/emailTemplates");
 exports.register = async function register(body) {
     const {
         firstName, middleName, lastName, birthdate, gender,
-        email, mobile, username, password, confirmPassword, userType
+        email, mobile, username, password, confirmPassword, userType, terms
     } = body;
 
     // ── Validation ──
     if (!firstName || !lastName || !birthdate || !gender || !email ||
         !mobile || !username || !password || !confirmPassword || !userType) {
         throw new Error("All required fields must be filled out");
+    }
+
+    if (!terms) {
+        throw new Error("You must agree to the Terms of Service and Privacy Policy");
     }
 
     if (password !== confirmPassword) {
@@ -52,9 +56,9 @@ exports.register = async function register(body) {
         `INSERT INTO "user"
             (first_name, middle_name, last_name, birthdate, gender,
              email, mobile, user_name, password, user_type,
-             verified, verify_token, verify_expires)
+             verified, verify_token, verify_expires, terms_accepted_at)
          VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, $12)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, false, $11, $12, now())
          RETURNING id, user_name, email`,
         [
             firstName, middleName || null, lastName, birthdate, gender,
@@ -70,7 +74,7 @@ exports.register = async function register(body) {
         const verifyLink = `${process.env.APP_URL}/api/auth/verify?token=${verifyToken}`;
         await sendMail({
             to: newUser.email,
-            subject: "Verify your Hooper account",
+            subject: "Verify your Courza account",
             html: verificationEmailTemplate(firstName, verifyLink),
         });
     } catch (mailErr) {

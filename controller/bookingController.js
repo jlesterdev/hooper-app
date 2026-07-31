@@ -143,11 +143,18 @@ exports.submitPayment = asyncHandler(async (req, res) => {
         return res.status(409).json({ message: "Payment has already been submitted for this booking" });
     }
 
-    await db.query(
-        `INSERT INTO "payment" (booking_id, reference_number, amount_claimed)
-         VALUES ($1, $2, $3)`,
-        [booking.id, reference, booking.amount_due]
-    );
+    try {
+        await db.query(
+            `INSERT INTO "payment" (booking_id, reference_number, amount_claimed)
+             VALUES ($1, $2, $3)`,
+            [booking.id, reference, booking.amount_due]
+        );
+    } catch (err) {
+        if (err.code === "23505") {
+            return res.status(409).json({ message: "This reference number has already been used for another booking" });
+        }
+        throw err;
+    }
 
     await db.query(
         `UPDATE "booking" SET status = 'awaiting_verification', updated_at = now() WHERE id = $1`,
@@ -204,9 +211,10 @@ exports.listPendingPayments = asyncHandler(async (req, res) => {
         FROM "booking" b
         JOIN "payment" p ON p.booking_id = b.id AND p.status = 'submitted'
         JOIN "user" u ON u.id = b.user_id
-        WHERE b.status = 'awaiting_verification'
+        JOIN "court_schedule" cs ON cs.id = b.court_schedule_id
+        WHERE b.status = 'awaiting_verification' AND cs.organizer_id = $1
         ORDER BY p.created_at ASC
-    `);
+    `, [req.session.user.id]);
 
     res.json({ pending: result.rows });
 });
@@ -217,7 +225,7 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
 
     const result = await db.query(`
         SELECT b.*, u.first_name, u.email,
-               cs.event_date AS raw_event_date, cs.start_time AS raw_start_time, cs.end_time AS raw_end_time
+               cs.organizer_id, cs.event_date AS raw_event_date, cs.start_time AS raw_start_time, cs.end_time AS raw_end_time
         FROM "booking" b
         JOIN "user" u ON u.id = b.user_id
         LEFT JOIN "court_schedule" cs ON cs.id = b.court_schedule_id
@@ -226,6 +234,9 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
 
     const booking = result.rows[0];
     if (!booking) return res.status(404).json({ message: "Booking not found" });
+    if (Number(booking.organizer_id) !== req.session.user.id) {
+        return res.status(403).json({ message: "This booking is not on one of your courts" });
+    }
     if (booking.status !== "awaiting_verification") {
         return res.status(409).json({ message: "This booking is not awaiting verification" });
     }
@@ -242,8 +253,8 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
     );
 
     const calendarLink = buildGoogleCalendarLink({
-        title: `Hooper: ${booking.court_name}`,
-        details: "Booking made through Hooper.",
+        title: `Courza: ${booking.court_name}`,
+        details: "Booking made through Courza.",
         location: booking.court_name,
         date: booking.raw_event_date,
         startTime: booking.raw_start_time,
@@ -276,14 +287,18 @@ exports.rejectPayment = asyncHandler(async (req, res) => {
     const { reason } = req.body;
 
     const result = await db.query(`
-        SELECT b.*, u.first_name, u.email
+        SELECT b.*, u.first_name, u.email, cs.organizer_id
         FROM "booking" b
         JOIN "user" u ON u.id = b.user_id
+        LEFT JOIN "court_schedule" cs ON cs.id = b.court_schedule_id
         WHERE b.id = $1
     `, [id]);
 
     const booking = result.rows[0];
     if (!booking) return res.status(404).json({ message: "Booking not found" });
+    if (Number(booking.organizer_id) !== req.session.user.id) {
+        return res.status(403).json({ message: "This booking is not on one of your courts" });
+    }
     if (booking.status !== "awaiting_verification") {
         return res.status(409).json({ message: "This booking is not awaiting verification" });
     }

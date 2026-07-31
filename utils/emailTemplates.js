@@ -4,14 +4,14 @@ function layout({ title, bodyHtml, footerNote }) {
     <div style="background:#f4f4f5;padding:32px 16px;font-family:'Segoe UI',Helvetica,Arial,sans-serif">
       <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #eee">
         <div style="background:#111827;padding:20px 28px">
-          <span style="color:#fff;font-size:18px;font-weight:700;letter-spacing:0.5px">HOOPER</span>
+          <span style="color:#fff;font-size:18px;font-weight:700;letter-spacing:0.5px">COURZA</span>
         </div>
         <div style="padding:28px">
           ${title ? `<h2 style="margin:0 0 12px;color:#111827;font-size:20px">${title}</h2>` : ""}
           ${bodyHtml}
         </div>
         <div style="background:#fafafa;padding:16px 28px;border-top:1px solid #eee">
-          <p style="color:#9ca3af;font-size:12px;margin:0">${footerNote || "This is an automated message from Hooper. Please do not reply directly to this email."}</p>
+          <p style="color:#9ca3af;font-size:12px;margin:0">${footerNote || "This is an automated message from Courza. Please do not reply directly to this email."}</p>
         </div>
       </div>
     </div>`;
@@ -42,13 +42,13 @@ function calendarButton(calendarLink) {
 // ================= VERIFICATION EMAIL =================
 function verificationEmailTemplate(name, link) {
   return layout({
-    title: `Welcome to Hooper, ${name}!`,
+    title: `Welcome to Courza, ${name}!`,
     bodyHtml: `
       <p style="color:#374151;font-size:14px;line-height:1.6">Thanks for signing up. Please verify your email address to activate your account.</p>
       <a href="${link}" style="background:#f97316;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;font-size:14px;margin-top:8px">
         Verify Email
       </a>
-      <p style="color:#9ca3af;font-size:12px;margin-top:20px">If you didn't sign up for Hooper, you can safely ignore this email.</p>`,
+      <p style="color:#9ca3af;font-size:12px;margin-top:20px">If you didn't sign up for Courza, you can safely ignore this email.</p>`,
   });
 }
 
