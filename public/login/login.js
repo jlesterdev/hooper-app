@@ -61,6 +61,21 @@ function showMessage(type, text) {
   setTimeout(() => { toast.className = "toast"; }, 2500);
 }
 
+// Trigger login on Enter, only if username or password fields have a value
+function handleEnterKey(e) {
+  if (e.key !== "Enter") return;
+
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+
+  if (username || password) {
+    login();
+  }
+}
+
+document.getElementById("username").addEventListener("keydown", handleEnterKey);
+document.getElementById("password").addEventListener("keydown", handleEnterKey);
+
 if (new URLSearchParams(window.location.search).get('expired') === '1') {
   window.addEventListener('DOMContentLoaded', () => {
     showMessage('error', 'Your session expired due to inactivity. Please log in again.');
