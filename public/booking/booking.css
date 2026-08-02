@@ -251,30 +251,6 @@ body {
   pointer-events: none;
 }
 
-/* ── MVP Spotlight ── */
-.mvp-banner {
-  background: linear-gradient(135deg, #f97316, #fb923c);
-  color: #fff;
-  padding: .75rem 1.5rem;
-  box-shadow: 0 2px 12px rgba(249,115,22,.25);
-}
-.mvp-inner {
-  max-width: 1080px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: .75rem;
-}
-.mvp-trophy {
-  font-size: 1.3rem;
-  flex-shrink: 0;
-}
-.mvp-text {
-  font-size: .9rem;
-  line-height: 1.4;
-}
-.mvp-text strong { font-weight: 700; }
-
 /* ── Search Strip ── */
 .search-strip {
   background: var(--white);
@@ -1568,6 +1544,97 @@ body {
   height: 150px;
   object-fit: cover;
   display: block;
+}
+
+/* ── Top Players Banner ── */
+.top-players-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(90deg, #1e3a8a, #1d4ed8);
+  padding: .65rem 0;
+  overflow: hidden;
+}
+
+.tpb-label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  padding: 0 1.25rem;
+  color: #fff;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700;
+  font-size: .95rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255, 255, 255, .25);
+}
+
+.tpb-trophy {
+  font-size: 1.1rem;
+}
+
+.tpb-viewport {
+  flex: 1 1 auto;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+}
+
+/* JS renders the player list twice back-to-back into this track.
+   The animation slides the track from -50% to 0% — i.e. content visibly
+   moves left → right — and because the list is duplicated, the loop
+   is seamless with no jump. */
+.tpb-track {
+  display: flex;
+  width: max-content;
+  gap: 1.75rem;
+  animation: tpb-scroll 30s linear infinite;
+}
+
+.top-players-banner:hover .tpb-track {
+  animation-play-state: paused;
+}
+
+@keyframes tpb-scroll {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0%); }
+}
+
+.tpb-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.tpb-rank {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #ffd166;
+  min-width: 1.4rem;
+}
+
+.tpb-name {
+  font-weight: 600;
+  font-size: .88rem;
+}
+
+.tpb-stats {
+  display: flex;
+  gap: .5rem;
+  font-size: .78rem;
+  color: #dbe4ff;
+}
+
+.tpb-stats b {
+  color: #fff;
+  font-weight: 700;
 }
 
 /* ══════════════════════

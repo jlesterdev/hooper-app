@@ -5,12 +5,13 @@ const pgSession = require("connect-pg-simple")(session);
 require("dotenv").config();
 
 const db = require("./db/db.js");
-const authRoutes = require("./routes/authRoutes");
-const bookingRoutes = require("./routes/bookingRoutes");
-const profileRoutes = require("./routes/profileRoutes");
+const authRoute = require("./routes/authRoutes");
+const bookingRoute = require("./routes/bookingRoutes");
+const profileRoute = require("./routes/profileRoutes");
 const courtScheduleRoute = require("./routes/courtScheduleRoute.js");
 const reportRoutes = require("./routes/reportRoutes");
-const playerStatRoutes = require("./routes/playerStatRoutes");
+const playerStatRoute = require("./routes/playerStatRoutes");
+const leaderboardRoute =  require("./routes/leaderboardRoute");
 
 const app = express();
 
@@ -40,12 +41,13 @@ app.use(session({
 
 app.use(express.static("public"));
 
-app.use("/api/auth", authRoutes);
-app.use("/api/bookings", bookingRoutes);
-app.use("/api/profile", profileRoutes);
+app.use("/api/auth", authRoute);
+app.use("/api/bookings", bookingRoute);
+app.use("/api/profile", profileRoute);
 app.use("/api/courts", courtScheduleRoute);
 app.use("/api/reports", reportRoutes);
-app.use("/api/stat", playerStatRoutes);
+app.use("/api/stat", playerStatRoute);
+app.use("/api/leaderboard", leaderboardRoute);
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/booking/booking.html");

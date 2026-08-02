@@ -128,11 +128,14 @@
     <div class="hero-dots" aria-hidden="true"></div>
   </section>
 
-  <!-- ── MVP Spotlight — populated by loadMvp() in booking.js ── -->
-  <div class="mvp-banner" id="mvp-banner" hidden>
-    <div class="mvp-inner">
-      <span class="mvp-trophy">🏆</span>
-      <p class="mvp-text" id="mvp-text"></p>
+  <!-- Top Players Banner (last 2 weeks) — auto-scrolls, hidden until data loads -->
+  <div class="top-players-banner" id="top-players-banner" hidden>
+    <div class="tpb-label">
+      <span class="tpb-trophy">🏆</span>
+      <span>Top Players — Last 2 Weeks</span>
+    </div>
+    <div class="tpb-viewport">
+      <div class="tpb-track" id="tpb-track"></div>
     </div>
   </div>
 

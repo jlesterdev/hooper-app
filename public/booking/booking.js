@@ -918,27 +918,6 @@ function renderHeroPreview(courts) {
   });
 }
 
-/* ── MVP Spotlight ── */
-async function loadMvp() {
-  const banner = document.getElementById('mvp-banner');
-  if (!banner) return;
-
-  try {
-    const res = await fetch('/api/courts/mvp', { credentials: 'include' });
-    if (!res.ok) throw new Error('Failed to load MVP');
-
-    const { mvp } = await res.json();
-    if (!mvp) return;
-
-    document.getElementById('mvp-text').innerHTML =
-      `<strong>${escapeHtml(mvp.name)}</strong> is the most active player right now — ` +
-      `<strong>${mvp.gamesCount}</strong> confirmed game${mvp.gamesCount !== 1 ? 's' : ''} played! 🔥`;
-    banner.hidden = false;
-  } catch (err) {
-    console.error('Failed to load MVP spotlight:', err);
-  }
-}
-
 async function loadCourts() {
   const list = document.getElementById('court-list');
   const status = document.getElementById('courts-status');
@@ -962,6 +941,40 @@ async function loadCourts() {
   } catch (err) {
     console.error('Failed to load courts:', err);
     if (status) status.textContent = 'Could not load courts. Please refresh the page.';
+  }
+}
+
+async function loadTopPlayers() {
+  const bannerEl = document.getElementById('top-players-banner');
+  const trackEl = document.getElementById('tpb-track');
+  if (!bannerEl || !trackEl) return;
+
+  try {
+    const res = await fetch('/api/leaderboard/top-players', { credentials: 'include' });
+    if (!res.ok) return;
+
+    const { players } = await res.json();
+    if (!players.length) return;
+
+    const cardsHtml = players.map(p => `
+      <div class="tpb-card">
+        <span class="tpb-rank">#${p.rank}</span>
+        <span class="tpb-name">${escapeHtml(p.name)}</span>
+        <span class="tpb-stats">
+          <span><b>${p.avgPoints}</b> PTS</span>
+          <span><b>${p.avgRebounds}</b> REB</span>
+          <span><b>${p.avgAssists}</b> AST</span>
+          <span><b>${p.avgSteals}</b> STL</span>
+          <span><b>${p.avgBlocks}</b> BLK</span>
+        </span>
+      </div>
+    `).join('');
+
+    // Duplicate the list once so the CSS marquee animation loops seamlessly
+    trackEl.innerHTML = cardsHtml + cardsHtml;
+    bannerEl.hidden = false;
+  } catch (err) {
+    console.error('Failed to load top players', err);
   }
 }
 
@@ -1010,5 +1023,5 @@ async function handleIdleTimeout() {
 document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
   loadCourts();
-  loadMvp();
+  loadTopPlayers();
 });
