@@ -25,8 +25,7 @@ async function login() {
   const password = document.getElementById("password").value;
   const btn = document.getElementById("loginBtn");
 
-  btn.disabled = true;
-  btn.innerText = "Logging in...";
+  setButtonLoading(btn, true, "Logging in…");
 
   try {
     const res = await fetch("/api/auth/login", {
@@ -41,6 +40,7 @@ async function login() {
     if (res.ok) {
       showMessage("success", "Login successful 🏀 Redirecting...");
       setTimeout(() => { window.location.href = "/booking/booking.html"; }, 1200);
+      return;
     } else {
       showMessage("error", data.message || "Invalid credentials");
     }
@@ -49,8 +49,7 @@ async function login() {
     showMessage("error", "Server error. Try again.");
   }
 
-  btn.disabled = false;
-  btn.innerText = "Login";
+  setButtonLoading(btn, false);
 }
 
 function showMessage(type, text) {

@@ -164,14 +164,16 @@ function renderProfile(user, stats) {
   });
 
   const avatarInput = document.getElementById('avatar-input');
-  document.getElementById('btn-edit-avatar').addEventListener('click', () => avatarInput.click());
+  const avatarBtn = document.getElementById('btn-edit-avatar');
+  avatarBtn.addEventListener('click', () => avatarInput.click());
   avatarInput.addEventListener('change', () =>
-    handleImageUpload(avatarInput, '/api/profile/me/photo', 'photo', applyAvatar));
+    handleImageUpload(avatarInput, avatarBtn, '/api/profile/me/photo', 'photo', applyAvatar));
 
   const coverInput = document.getElementById('cover-input');
-  document.getElementById('btn-edit-cover').addEventListener('click', () => coverInput.click());
+  const coverBtn = document.getElementById('btn-edit-cover');
+  coverBtn.addEventListener('click', () => coverInput.click());
   coverInput.addEventListener('change', () =>
-    handleImageUpload(coverInput, '/api/profile/me/cover', 'cover', applyCover));
+    handleImageUpload(coverInput, coverBtn, '/api/profile/me/cover', 'cover', applyCover));
 
   document.getElementById('btn-save-jersey').addEventListener('click', saveJerseyNumber);
 }
@@ -187,8 +189,7 @@ async function saveJerseyNumber() {
     return;
   }
 
-  btn.disabled = true;
-  btn.textContent = 'Saving…';
+  setButtonLoading(btn, true, 'Saving…');
 
   try {
     const res = await fetch('/api/profile/me/jersey-number', {
@@ -207,14 +208,13 @@ async function saveJerseyNumber() {
     console.error(err);
     alert('Could not save jersey number: ' + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Save';
+    setButtonLoading(btn, false);
   }
 }
 
 /* ── Profile photo / cover upload — mirrors the court-photo pattern: read as a
    data URL client-side, store it as-is (no separate file storage/CDN) ── */
-async function handleImageUpload(input, endpoint, field, onSuccess) {
+async function handleImageUpload(input, triggerBtn, endpoint, field, onSuccess) {
   const file = input.files && input.files[0];
   if (!file) return;
 
@@ -232,6 +232,7 @@ async function handleImageUpload(input, endpoint, field, onSuccess) {
   const reader = new FileReader();
   reader.onload = async (e) => {
     const dataUrl = e.target.result;
+    setButtonLoading(triggerBtn, true, '');
     try {
       const res = await fetch(endpoint, {
         method: 'PUT',
@@ -248,6 +249,7 @@ async function handleImageUpload(input, endpoint, field, onSuccess) {
       alert('Could not update photo: ' + err.message);
     } finally {
       input.value = '';
+      setButtonLoading(triggerBtn, false);
     }
   };
   reader.readAsDataURL(file);
@@ -272,8 +274,7 @@ async function saveBio() {
   const btn = document.getElementById('btn-save-bio');
   const status = document.getElementById('save-status');
 
-  btn.disabled = true;
-  btn.textContent = 'Saving…';
+  setButtonLoading(btn, true, 'Saving…');
 
   try {
     const res = await fetch('/api/profile/me/bio', {
@@ -296,8 +297,7 @@ async function saveBio() {
     console.error(err);
     alert('Could not save bio: ' + err.message);
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Save Bio';
+    setButtonLoading(btn, false);
   }
 }
 

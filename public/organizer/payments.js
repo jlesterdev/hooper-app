@@ -50,15 +50,17 @@ function renderRow(p) {
     </td>
   `;
 
-  tr.querySelector('[data-action="verify"]').addEventListener('click', () => actOnBooking(p.booking_id, 'verify'));
-  tr.querySelector('[data-action="reject"]').addEventListener('click', () => actOnBooking(p.booking_id, 'reject'));
+  const verifyBtn = tr.querySelector('[data-action="verify"]');
+  const rejectBtn = tr.querySelector('[data-action="reject"]');
+  verifyBtn.addEventListener('click', () => actOnBooking(p.booking_id, 'verify', verifyBtn));
+  rejectBtn.addEventListener('click', () => actOnBooking(p.booking_id, 'reject', rejectBtn));
 
   return tr;
 }
 
 async function loadPending() {
   statusEl.hidden = false;
-  statusEl.textContent = 'Loading…';
+  statusEl.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Loading…';
   statusEl.classList.remove('error');
   tableEl.hidden = true;
 
@@ -84,15 +86,17 @@ async function loadPending() {
   }
 }
 
-async function actOnBooking(bookingId, action) {
+async function actOnBooking(bookingId, action, clickedBtn) {
   const row = document.querySelector(`tr[data-booking-id="${bookingId}"]`);
   const buttons = row ? row.querySelectorAll('button') : [];
-  buttons.forEach(b => b.disabled = true);
 
   let reason = null;
   if (action === 'reject') {
     reason = prompt('Reason for rejecting this payment (optional):') || '';
   }
+
+  buttons.forEach(b => b.disabled = true);
+  setButtonLoading(clickedBtn, true, action === 'reject' ? 'Rejecting…' : 'Verifying…');
 
   try {
     const res = await fetch(`/api/bookings/${bookingId}/${action}`, {
@@ -115,6 +119,7 @@ async function actOnBooking(bookingId, action) {
     console.error(err);
     alert(err.message);
     buttons.forEach(b => b.disabled = false);
+    setButtonLoading(clickedBtn, false);
   }
 }
 

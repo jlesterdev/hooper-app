@@ -40,6 +40,9 @@ document.querySelector("form").addEventListener("submit", async function (e) {
     }
     termsErr.textContent = "";
 
+    const submitBtn = form.querySelector(".btn-submit");
+    setButtonLoading(submitBtn, true, "Creating account…");
+
     const data = {
         firstName: form.firstName.value,
         middleName: form.middleName.value,
@@ -67,6 +70,7 @@ document.querySelector("form").addEventListener("submit", async function (e) {
 
         if (!res.ok) {
             showMessage("error", result.message);
+            setButtonLoading(submitBtn, false);
             return;
         }
 
@@ -76,6 +80,7 @@ document.querySelector("form").addEventListener("submit", async function (e) {
     } catch (err) {
         console.error(err);
         showMessage("error", "Server error. Try again.");
+        setButtonLoading(submitBtn, false);
     }
 });
 

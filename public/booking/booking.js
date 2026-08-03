@@ -111,8 +111,7 @@ function cancelLogout() {
 
 async function doLogout() {
   const btn = document.querySelector('.btn-logout-confirm');
-  btn.textContent = 'Logging out…';
-  btn.disabled = true;
+  setButtonLoading(btn, true, 'Logging out…');
 
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
@@ -293,9 +292,7 @@ function backToDetails() { showView('view-details'); }
 /* ── Step 1 → Step 2: Payment ── */
 async function proceedToPayment() {
   const confirmBtn = document.getElementById('btn-confirm');
-  const originalHtml = confirmBtn.innerHTML;
-  confirmBtn.disabled = true;
-  confirmBtn.innerHTML = 'Please wait…';
+  setButtonLoading(confirmBtn, true, 'Please wait…');
 
   let data;
   try {
@@ -317,8 +314,7 @@ async function proceedToPayment() {
     alert(err.message || 'Could not start booking. Please try again.');
     return;
   } finally {
-    confirmBtn.disabled = false;
-    confirmBtn.innerHTML = originalHtml;
+    setButtonLoading(confirmBtn, false);
   }
 
   loadCourts(); // refresh so the card now shows as booked/waitlisted for this player
@@ -373,9 +369,7 @@ async function confirmPayment() {
   hint.classList.remove('error');
 
   const btn = document.getElementById('btn-pay-confirm');
-  const originalText = btn.innerHTML;
-  btn.disabled = true;
-  btn.innerHTML = 'Submitting…';
+  setButtonLoading(btn, true, 'Submitting…');
 
   try {
     const res = await fetch(`/api/bookings/${booking.id}/payment`, {
@@ -399,8 +393,7 @@ async function confirmPayment() {
     hint.textContent = 'Network error — please try again.';
     hint.classList.add('error');
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalText;
+    setButtonLoading(btn, false);
   }
 }
 
@@ -736,9 +729,7 @@ async function handleAddCourtSubmit(e) {
   };
 
   const submitBtn = document.getElementById('btn-add-court-submit');
-  const originalHtml = submitBtn.innerHTML;
-  submitBtn.disabled = true;
-  submitBtn.innerHTML = 'Loading…';
+  setButtonLoading(submitBtn, true, 'Loading…');
 
   try {
     const res = await fetch("/api/courts/schedule", {
@@ -763,8 +754,7 @@ async function handleAddCourtSubmit(e) {
     console.error(err);
     showMessage("error", "❌ Server error. Try again.");
   } finally {
-    submitBtn.disabled = false;
-    submitBtn.innerHTML = originalHtml;
+    setButtonLoading(submitBtn, false);
   }
 }
 

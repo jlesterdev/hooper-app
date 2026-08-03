@@ -1,0 +1,24 @@
+/* Shared button loading spinner — used across login, registration, booking/payment,
+   profile and organizer pages while an async action is in flight. */
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: .55em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  opacity: .85;
+  animation: btn-spin .6s linear infinite;
+}
+
+.is-loading {
+  cursor: not-allowed !important;
+  opacity: .85;
+}
