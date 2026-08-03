@@ -547,9 +547,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .btn-submit:hover .btn-arrow { transform: translateX(3px); }
 
-/* Mobile prefix */
-.mobile-prefix {
-  width: 10px;
+/* Mobile input with +63 prefix */
+.mobile-wrap .input-icon {
+  left: 12px;
+}
+.mobile-prefix-label {
+  position: absolute;
+  left: 34px;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 1;
+}
+.mobile-wrap input {
+  padding-left: 4.4rem; /* room for icon + "+63" */
 }
 
 /* ── Site footer ── */

@@ -51,6 +51,8 @@ exports.register = async function register(body) {
     const verifyToken = crypto.randomBytes(32).toString("hex");
     const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
+    const mobileWithPrefix = '+63' + mobile;
+    
     // ── Insert user ──
     const result = await db.query(
         `INSERT INTO "user"
@@ -62,7 +64,7 @@ exports.register = async function register(body) {
          RETURNING id, user_name, email`,
         [
             firstName, middleName || null, lastName, birthdate, gender,
-            normalizedEmail, mobile, username, hashedPassword, userType,
+            normalizedEmail, mobileWithPrefix, username, hashedPassword, userType,
             verifyToken, verifyExpires
         ]
     );

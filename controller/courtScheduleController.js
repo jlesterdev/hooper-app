@@ -88,23 +88,3 @@ exports.listCourts = asyncHandler(async (req, res) => {
 
     res.json({ courts });
 });
-
-// ================= MVP SPOTLIGHT (most active confirmed player) =================
-exports.getMvp = asyncHandler(async (req, res) => {
-    const result = await db.query(
-        `SELECT u.first_name, u.last_name, count(*) AS games_count
-         FROM "booking" b
-         JOIN "user" u ON u.id = b.user_id
-         WHERE b.status = 'confirmed'
-         GROUP BY u.id, u.first_name, u.last_name
-         ORDER BY games_count DESC
-         LIMIT 1`
-    );
-
-    const row = result.rows[0];
-    const mvp = row
-        ? { name: `${row.first_name} ${row.last_name}`, gamesCount: Number(row.games_count) }
-        : null;
-
-    res.json({ mvp });
-});

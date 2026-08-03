@@ -1576,26 +1576,71 @@ body {
   font-size: 1.1rem;
 }
 
+/* Native horizontal scroll container — JS drives auto-scroll via scrollLeft,
+   and the browser handles manual drag/wheel/touch scrolling for free. */
 .tpb-viewport {
   flex: 1 1 auto;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
   mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
   -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  scrollbar-width: none;      /* Firefox */
+  -ms-overflow-style: none;   /* old Edge/IE */
 }
 
-/* JS renders the player list twice back-to-back into this track.
-   The animation slides the track from -50% to 0% — i.e. content visibly
-   moves left → right — and because the list is duplicated, the loop
-   is seamless with no jump. */
+.tpb-viewport::-webkit-scrollbar {
+  display: none;              /* Chrome/Safari */
+}
+
+.tpb-viewport.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* JS renders the player list twice back-to-back into this track so the
+   loop is seamless — no CSS animation needed anymore, scrollLeft is
+   driven from JS so it can be paused and dragged. */
 .tpb-track {
   display: flex;
   width: max-content;
   gap: 1.75rem;
-  animation: tpb-scroll 30s linear infinite;
 }
 
-.top-players-banner:hover .tpb-track {
-  animation-play-state: paused;
+.tpb-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.tpb-rank {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #ffd166;
+  min-width: 1.4rem;
+}
+
+.tpb-name {
+  font-weight: 600;
+  font-size: .88rem;
+}
+
+.tpb-stats {
+  display: flex;
+  gap: .5rem;
+  font-size: .78rem;
+  color: #dbe4ff;
+}
+
+.tpb-stats b {
+  color: #fff;
+  font-weight: 700;
 }
 
 @keyframes tpb-scroll {

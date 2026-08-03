@@ -4,8 +4,13 @@
    Details → Payment → Success modal flow,
    the Add Court listing modal, and session/user info
 ═══════════════════════════════════ */
+/* ── Init on page load ── */
+document.addEventListener('DOMContentLoaded', () => {
+  loadCurrentUser();
+  loadCourts();
+  loadTopPlayers();
+});
 
-/* ── Guest vs. logged-in state — drives which nav shows and which actions are enabled ── */
 let isLoggedIn = false;
 
 function showGuestNav() {
@@ -934,46 +939,6 @@ async function loadCourts() {
   }
 }
 
-async function loadTopPlayers() {
-  const bannerEl = document.getElementById('top-players-banner');
-  const trackEl = document.getElementById('tpb-track');
-  if (!bannerEl || !trackEl) return;
-
-  try {
-    const res = await fetch('/api/leaderboard/top-players', { credentials: 'include' });
-    if (!res.ok) return;
-
-    const { players } = await res.json();
-    if (!players.length) return;
-
-    const cardsHtml = players.map(p => `
-      <div class="tpb-card">
-        <span class="tpb-rank">#${p.rank}</span>
-        <span class="tpb-name">${escapeHtml(p.name)}</span>
-        <span class="tpb-stats">
-          <span><b>${p.avgPoints}</b> PTS</span>
-          <span><b>${p.avgRebounds}</b> REB</span>
-          <span><b>${p.avgAssists}</b> AST</span>
-          <span><b>${p.avgSteals}</b> STL</span>
-          <span><b>${p.avgBlocks}</b> BLK</span>
-        </span>
-      </div>
-    `).join('');
-
-    // Duplicate the list once so the CSS marquee animation loops seamlessly
-    trackEl.innerHTML = cardsHtml + cardsHtml;
-    bannerEl.hidden = false;
-  } catch (err) {
-    console.error('Failed to load top players', err);
-  }
-}
-
-function escapeHtml(str) {
-  const div = document.createElement('div');
-  div.textContent = str;
-  return div.innerHTML;
-}
-
 function updateHeroStats() {
   const courtsEl = document.getElementById('stat-courts');
   const slotsEl = document.getElementById('stat-slots');
@@ -1009,9 +974,126 @@ async function handleIdleTimeout() {
   document.addEventListener(evt, resetIdleTimer)
 );
 
-/* ── Init on page load ── */
-document.addEventListener('DOMContentLoaded', () => {
-  loadCurrentUser();
-  loadCourts();
-  loadTopPlayers();
-});
+// Add these alongside loadCourts() in booking.js, and call loadTopPlayers()
+// from the same DOMContentLoaded handler, e.g.:
+//   document.addEventListener('DOMContentLoaded', () => {
+//     loadCourts();
+//     loadTopPlayers();
+//   });
+
+async function loadTopPlayers() {
+  const bannerEl = document.getElementById('top-players-banner');
+  const trackEl = document.getElementById('tpb-track');
+  if (!bannerEl || !trackEl) return;
+
+  try {
+    const res = await fetch('/api/leaderboard/top-players', { credentials: 'include' });
+    if (!res.ok) return;
+
+    const { players } = await res.json();
+    if (!players.length) return;
+
+    const cardsHtml = players.map(p => `
+      <div class="tpb-card">
+        <span class="tpb-rank">#${p.rank}</span>
+        <span class="tpb-name">${escapeHtml(p.name)}</span>
+        <span class="tpb-stats">
+          <span><b>${p.avgPoints}</b> PTS</span>
+          <span><b>${p.avgRebounds}</b> REB</span>
+          <span><b>${p.avgAssists}</b> AST</span>
+          <span><b>${p.avgSteals}</b> STL</span>
+          <span><b>${p.avgBlocks}</b> BLK</span>
+        </span>
+      </div>
+    `).join('');
+
+    // Duplicate the list once so the scroll loop is seamless
+    trackEl.innerHTML = cardsHtml + cardsHtml;
+    bannerEl.hidden = false;
+
+    initTopPlayersMarquee();
+  } catch (err) {
+    console.error('Failed to load top players', err);
+  }
+}
+
+// Drives the auto-scroll with JS (instead of a CSS animation) so it can be
+// paused on hover and scrolled manually — by mouse wheel, click-drag, or
+// touch — in either direction.
+function initTopPlayersMarquee() {
+  const viewport = document.querySelector('.tpb-viewport');
+  const track = document.getElementById('tpb-track');
+  if (!viewport || !track) return;
+
+  const SPEED = 0.6; // px per animation frame — tune to taste
+  let autoScroll = true;
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartScroll = 0;
+
+  // ── Auto-scroll loop: increases scrollLeft, so content visibly moves
+  //    right → left, like a standard news ticker ──
+  function tick() {
+    if (autoScroll && !isDragging) {
+      viewport.scrollLeft += SPEED;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // Wrap scrollLeft into the first copy's range whenever it crosses a
+  // boundary — from auto-scroll, wheel, drag, or touch — so the duplicated
+  // list loops seamlessly in both directions.
+  viewport.addEventListener('scroll', () => {
+    const half = track.scrollWidth / 2;
+    if (half <= 0) return;
+    if (viewport.scrollLeft >= half) {
+      viewport.scrollLeft -= half;
+    } else if (viewport.scrollLeft < 0) {
+      viewport.scrollLeft += half;
+    }
+  });
+
+  // ── Pause on hover, resume on mouse leave ──
+  viewport.addEventListener('mouseenter', () => { autoScroll = false; });
+  viewport.addEventListener('mouseleave', () => { autoScroll = true; });
+
+  // ── Let a normal mouse wheel scroll horizontally while hovered ──
+  viewport.addEventListener('wheel', (e) => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      viewport.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  // ── Click-and-drag to scroll (desktop mouse) ──
+  viewport.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    viewport.classList.add('dragging');
+    dragStartX = e.pageX;
+    dragStartScroll = viewport.scrollLeft;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    viewport.scrollLeft = dragStartScroll - (e.pageX - dragStartX);
+  });
+  window.addEventListener('mouseup', () => {
+    isDragging = false;
+    viewport.classList.remove('dragging');
+  });
+
+  // ── Touch — native scrolling already works; just pause auto-scroll during it ──
+  viewport.addEventListener('touchstart', () => { autoScroll = false; }, { passive: true });
+  viewport.addEventListener('touchend', () => { autoScroll = true; }, { passive: true });
+}
+
+// Fallback in case booking.js doesn't already define this (reports.js has
+// an identical helper — if booking.js already has one, remove this copy).
+if (typeof escapeHtml !== 'function') {
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str == null ? '' : String(str);
+    return div.innerHTML;
+  }
+}

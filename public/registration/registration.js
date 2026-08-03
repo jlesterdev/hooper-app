@@ -28,6 +28,11 @@ document.getElementById('password').addEventListener('input', function() {
     label.className = 'strength-label ' + (val ? classes[score] : '');
 });
 
+/* Mobile number: digits only, max 10 */
+document.getElementById('mobile').addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '').slice(0, 10);
+});
+
 document.querySelector("form").addEventListener("submit", async function (e) {
     e.preventDefault();
 
@@ -39,9 +44,6 @@ document.querySelector("form").addEventListener("submit", async function (e) {
         return;
     }
     termsErr.textContent = "";
-
-    const submitBtn = form.querySelector(".btn-submit");
-    setButtonLoading(submitBtn, true, "Creating account…");
 
     const data = {
         firstName: form.firstName.value,
@@ -70,7 +72,6 @@ document.querySelector("form").addEventListener("submit", async function (e) {
 
         if (!res.ok) {
             showMessage("error", result.message);
-            setButtonLoading(submitBtn, false);
             return;
         }
 
@@ -80,7 +81,6 @@ document.querySelector("form").addEventListener("submit", async function (e) {
     } catch (err) {
         console.error(err);
         showMessage("error", "Server error. Try again.");
-        setButtonLoading(submitBtn, false);
     }
 });
 

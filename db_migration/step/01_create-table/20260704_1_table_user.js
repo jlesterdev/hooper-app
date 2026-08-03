@@ -11,7 +11,7 @@ module.exports = async function createUserTable() {
             last_name       TEXT NOT NULL,
             birthdate       DATE NOT NULL,
             gender          TEXT NOT NULL,
-            email           TEXT NOT NULL UNIQUE,
+            email           TEXT NOT NULL,
             mobile          TEXT NOT NULL,
 
             -- credentials (used by authController.login)
