@@ -1546,6 +1546,52 @@ body {
   display: block;
 }
 
+/* ── Confirmed players link + popup ── */
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--blue-mid);
+  font-weight: 600;
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-btn:hover { color: var(--blue-dark); }
+
+.cp-modal { width: min(400px, 100%); }
+
+.cp-list-label {
+  font-size: .73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  margin: 1.25rem 0 .5rem;
+}
+
+.cp-player-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.cp-player-list li {
+  background: var(--blue-light);
+  border-radius: 8px;
+  padding: .5rem .75rem;
+  font-size: .85rem;
+  color: var(--text);
+}
+.cp-player-list li.cp-empty {
+  background: none;
+  color: var(--muted);
+  font-style: italic;
+  padding-left: 0;
+}
+
 /* ── Top Players Banner ── */
 .top-players-banner {
   display: flex;

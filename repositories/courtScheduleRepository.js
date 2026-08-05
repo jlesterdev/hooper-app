@@ -101,3 +101,82 @@ exports.insertBarangay = (client, { brgyCode, brgyName, cityCode }) =>
          ON CONFLICT (brgy_code) DO NOTHING`,
         [brgyCode, brgyName, cityCode]
     );
+
+exports.courtList = async (client, { eventDate, limit = 20, offset = 0 } = {}) => {
+  const params = [];
+  let dateFilter;
+
+  if (eventDate) {
+    params.push(eventDate); // "2026-08-05"
+    dateFilter = `AND cs.event_date = $${params.length}`;
+  } else {
+    dateFilter = `AND cs.event_date >= CURRENT_DATE`; // sensible default: today onward
+  }
+
+  params.push(limit);
+  const limitPlaceholder = `$${params.length}`;
+  params.push(offset);
+  const offsetPlaceholder = `$${params.length}`;
+
+  const rowsResult = await client.query(
+    `SELECT
+        cs.id AS schedule_id,
+        c.name,
+        c.photo_url,
+        to_char(cs.event_date, 'MM/DD/YYYY') AS date_display,
+        to_char(cs.start_time, 'FMHH12:MI AM') || ' - ' || to_char(cs.end_time, 'FMHH12:MI AM') AS time_display,
+        cs.price_per_head,
+        cs.max_players,
+        cs.slots_remaining,
+        a.street_address,
+        a.zip_code,
+        a.country,
+        ar.region_name,
+        ap.province_name,
+        ac.city_name,
+        ab.brgy_name,
+        COALESCE(bc.confirmed_count, 0) AS confirmed_count,
+        COALESCE(bc.confirmed_names, '{}') AS confirmed_names,
+        COALESCE(bc.pending_count, 0) AS pending_count,
+        COALESCE(bc.waitlist_count, 0) AS waitlist_count,
+        mine.status AS my_booking_status
+     FROM "court_schedule" cs
+     JOIN "court" c ON c.id = cs.court_id
+     JOIN "address" a ON a.id = c.address_id
+     LEFT JOIN "address_region" ar ON ar.region_code = a.region_code
+     LEFT JOIN "address_province" ap ON ap.province_code = a.province_code
+     LEFT JOIN "address_city" ac ON ac.city_code = a.city_code
+     LEFT JOIN "address_barangay" ab ON ab.brgy_code = a.barangay_code
+     LEFT JOIN LATERAL (
+        SELECT
+            count(*) FILTER (WHERE b.status = 'confirmed') AS confirmed_count,
+            array_agg(u.first_name || ' ' || u.last_name) FILTER (WHERE b.status = 'confirmed') AS confirmed_names,
+            count(*) FILTER (WHERE b.status IN ('pending_payment', 'awaiting_verification')) AS pending_count,
+            count(*) FILTER (WHERE b.status = 'waitlisted') AS waitlist_count
+        FROM "booking" b
+        JOIN "user" u ON u.id = b.user_id
+        WHERE b.court_schedule_id = cs.id
+     ) bc ON true
+     LEFT JOIN LATERAL (
+        SELECT status FROM "booking"
+        WHERE court_schedule_id = cs.id AND status NOT IN ('rejected', 'cancelled')
+        ORDER BY created_at DESC LIMIT 1
+     ) mine ON true
+     WHERE cs.event_status = 1 ${dateFilter}
+     ORDER BY cs.event_date ASC, cs.start_time ASC
+     LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
+    params
+  );
+
+  const countParams = eventDate ? [eventDate] : [];
+  const countDateFilter = eventDate ? `AND cs.event_date = $1` : `AND cs.event_date >= CURRENT_DATE`;
+  const countResult = await client.query(
+    `SELECT count(*) FROM "court_schedule" cs WHERE cs.event_status = 1 ${countDateFilter}`,
+    countParams
+  );
+
+  return {
+    rows: rowsResult.rows,
+    total: parseInt(countResult.rows[0].count, 10),
+  };
+};

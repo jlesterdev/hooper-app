@@ -159,3 +159,58 @@ exports.createCourtSchedule = async function createCourtSchedule(body, organizer
         client.release();
     }
 };
+
+exports.courtList = async function courtList({ eventDate, page = 1, limit = 20 } = {}) {
+  const safeLimit = Math.min(Math.max(limit, 1), 100); // hard cap so no one requests 10,000 rows
+  const safePage = Math.max(page, 1);
+  const offset = (safePage - 1) * safeLimit;
+
+  const client = await db.connect();
+  try {
+    const { rows, total } = await courtScheduleRepository.courtList(client, {
+      eventDate,
+      limit: safeLimit,
+      offset,
+    });
+
+    const courts = rows.map(row => ({
+      scheduleId: row.schedule_id,
+      name: row.name,
+      photo: row.photo_url,
+      address: [
+        row.street_address,
+        row.brgy_name ? `Brgy. ${row.brgy_name}` : null,
+        row.city_name,
+        row.province_name,
+        row.zip_code,
+        row.country,
+      ].filter(Boolean).join(", "),
+      street: row.street_address,
+      barangay: row.brgy_name ? `Brgy. ${row.brgy_name}` : null,
+      city: row.city_name,
+      dateDisplay: row.date_display,
+      timeDisplay: row.time_display,
+      price: Number(row.price_per_head),
+      maxPlayers: row.max_players,
+      slotsRemaining: row.slots_remaining,
+      status: row.slots_remaining <= 0 ? "full" : "available",
+      myBookingStatus: row.my_booking_status,
+      confirmedCount: Number(row.confirmed_count),
+      confirmedPlayers: row.confirmed_names || [],
+      pendingCount: Number(row.pending_count),
+      waitlistCount: Number(row.waitlist_count),
+    }));
+
+    return {
+      courts,
+      pagination: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages: Math.max(Math.ceil(total / safeLimit), 1),
+      },
+    };
+  } finally {
+    client.release(); // the original never released the connection — this leaks a pool connection on every call
+  }
+};

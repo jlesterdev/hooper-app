@@ -7,7 +7,8 @@
 /* ── Init on page load ── */
 document.addEventListener('DOMContentLoaded', () => {
   loadCurrentUser();
-  loadCourts();
+  initSearchDate();
+  loadCourts(getTodayIso());
   loadTopPlayers();
 });
 
@@ -844,12 +845,18 @@ function renderCourtCard(schedule) {
 
   // Players line (still uses escapeHtml since it holds untrusted names)
   const playersEl = el('players');
+
   let playersHtml = confirmedCount > 0
-    ? `<strong>${confirmedCount}</strong> confirmed: ${escapeHtml(confirmedPlayers.join(', '))}`
+    ? `<strong>${confirmedCount}</strong> confirmed — <button type="button" class="link-btn" data-action="show-confirmed">Show Confirmed Players</button>`
     : 'No players confirmed yet';
+
   if (pendingCount > 0) playersHtml += ` · ${pendingCount} awaiting confirmation`;
   if (waitlistCount > 0) playersHtml += ` · ${waitlistCount} on waitlist`;
   playersEl.innerHTML = playersHtml;
+
+  if (confirmedCount > 0) {
+    playersEl.querySelector('[data-action="show-confirmed"]') .addEventListener('click', () => openConfirmedPlayersModal(schedule));
+  }
 
   // Slots text
   const slotsTextEl = el('slots-text');
@@ -874,6 +881,28 @@ function renderCourtCard(schedule) {
   if (!alreadyMine) bookBtn.addEventListener('click', () => openModal(schedule));
 
   return card;
+}
+
+/* ── Confirmed Players popup ── */
+function openConfirmedPlayersModal(schedule) {
+  const { name, address, street, barangay, city, dateDisplay, timeDisplay, confirmedPlayers } = schedule;
+  
+  document.getElementById('cp-court-name').textContent = name;
+  document.getElementById('cp-address').textContent = street + ', ' + barangay + ', ' + city;
+  document.getElementById('cp-schedule-datetime').textContent = dateDisplay + ' ' + timeDisplay;
+
+  const listEl = document.getElementById('cp-player-list');
+  listEl.innerHTML = (confirmedPlayers && confirmedPlayers.length)
+    ? confirmedPlayers.map(p => `<li>${escapeHtml(p)}</li>`).join('')
+    : '<li class="cp-empty">No confirmed players yet</li>';
+
+  document.getElementById('confirmed-players-backdrop').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeConfirmedPlayersModal() {
+  document.getElementById('confirmed-players-backdrop').classList.remove('open');
+  document.body.style.overflow = '';
 }
 
 const LOW_SLOTS_THRESHOLD = 3;
@@ -913,29 +942,58 @@ function renderHeroPreview(courts) {
   });
 }
 
-async function loadCourts() {
+let currentEventDate = null;
+let currentPage = 1;
+let currentPagination = null;
+
+async function loadCourts(eventDate, { append = false } = {}) {
   const list = document.getElementById('court-list');
   const status = document.getElementById('courts-status');
+  currentEventDate = eventDate || currentEventDate || getTodayIso();
+  const page = append ? currentPage + 1 : 1;
 
   try {
-    const res = await fetch('/api/courts', { credentials: 'include' });
+    const params = new URLSearchParams({ eventDate: currentEventDate, page, limit: 20 });
+    const res = await fetch(`/api/courts?${params}`, { credentials: 'include' });
     if (!res.ok) throw new Error('Failed to load courts');
 
-    const { courts } = await res.json();
+    const { courts, pagination } = await res.json();
+    currentPage = pagination.page;
+    currentPagination = pagination;
 
-    list.innerHTML = '';
-    if (!courts.length) {
-      list.innerHTML = '<p class="courts-status" id="courts-status">No courts listed yet — check back soon, or list one yourself.</p>';
+    if (!append) list.innerHTML = '';
+
+    if (!courts.length && !append) {
+      list.innerHTML = '<p class="courts-status" id="courts-status">No courts listed for this date.</p>';
     } else {
       courts.forEach(schedule => list.appendChild(renderCourtCard(schedule)));
     }
 
-    renderHeroPreview(courts);
+    renderLoadMoreButton();
+    if (!append) renderHeroPreview(courts);
     filterCourts();
     updateHeroStats();
   } catch (err) {
     console.error('Failed to load courts:', err);
     if (status) status.textContent = 'Could not load courts. Please refresh the page.';
+  }
+}
+
+function renderLoadMoreButton() {
+  let btn = document.getElementById('load-more-courts');
+  if (!currentPagination || currentPagination.page >= currentPagination.totalPages) {
+    if (btn) btn.remove();
+    return;
+  }
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'load-more-courts';
+    btn.className = 'btn-search';
+    btn.style.margin = '1rem auto';
+    btn.style.display = 'block';
+    btn.textContent = 'Load More Courts';
+    btn.onclick = () => loadCourts(currentEventDate, { append: true });
+    document.getElementById('court-list').after(btn);
   }
 }
 
@@ -973,13 +1031,6 @@ async function handleIdleTimeout() {
 ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach(evt =>
   document.addEventListener(evt, resetIdleTimer)
 );
-
-// Add these alongside loadCourts() in booking.js, and call loadTopPlayers()
-// from the same DOMContentLoaded handler, e.g.:
-//   document.addEventListener('DOMContentLoaded', () => {
-//     loadCourts();
-//     loadTopPlayers();
-//   });
 
 async function loadTopPlayers() {
   const bannerEl = document.getElementById('top-players-banner');
@@ -1096,4 +1147,38 @@ if (typeof escapeHtml !== 'function') {
     div.textContent = str == null ? '' : String(str);
     return div.innerHTML;
   }
+}
+
+/* ── Search date: default to today, block past dates ── */
+function getTodayIso() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function initSearchDate() {
+  const dateInput = document.getElementById('search-date');
+  if (!dateInput) return;
+
+  const todayIso = getTodayIso();
+  dateInput.min = todayIso;       // greys out past dates in the picker
+  dateInput.value = todayIso;     // default to today
+  currentEventDate = todayIso;
+
+  // Guard against manually typed past dates (min doesn't stop typing in every browser)
+  const clampToToday = () => {
+    if (dateInput.value && dateInput.value < todayIso) {
+      dateInput.value = todayIso;
+      showMessage('error', 'You can only search today or a future date.');
+    }
+  };
+
+  dateInput.addEventListener('input', clampToToday);
+  dateInput.addEventListener('change', () => {
+    clampToToday();
+    currentEventDate = dateInput.value || todayIso;
+    loadCourts(currentEventDate);
+  });
 }
